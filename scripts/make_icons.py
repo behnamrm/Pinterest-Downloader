@@ -11,10 +11,10 @@ def render(store_padding=False):
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     pad = 128 if store_padding else 24  # Web Store asks for ~16px transparent padding at 128px
-    # vertical teal -> indigo gradient tile
+    # vertical red gradient tile
     tile = Image.new("RGBA", (S, S))
     td = ImageDraw.Draw(tile)
-    top, bottom = (20, 184, 166), (49, 46, 129)
+    top, bottom = (255, 51, 85), (176, 0, 26)  # Pinterest-style red gradient
     for y in range(S):
         t = y / (S - 1)
         td.line([(0, y), (S, y)], fill=tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)) + (255,))

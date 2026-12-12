@@ -1,48 +1,112 @@
-.pvd-btn {
+/* Hover popup + toast. Everything is scoped to .pvd-* and reset with `all: initial`. */
+.pvd-pop, .pvd-toast {
+  --pvd-red: #e60023;
+  --pvd-red-hover: #ad081b;
+  --pvd-bg: #ffffff;
+  --pvd-text: #111111;
+  --pvd-muted: #5f5f5f;
+  --pvd-border: rgba(0, 0, 0, 0.1);
+  --pvd-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  --pvd-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.pvd-pop[data-theme="dark"], .pvd-toast[data-theme="dark"] {
+  --pvd-red: #e60023;
+  --pvd-red-hover: #ff1f45;
+  --pvd-bg: #1f1f1f;
+  --pvd-text: #f2f2f2;
+  --pvd-muted: #b3b3b3;
+  --pvd-border: rgba(255, 255, 255, 0.12);
+  --pvd-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+}
+
+.pvd-pop {
+  all: initial;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 340px;
+  padding: 6px 6px 6px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--pvd-border);
+  background: var(--pvd-bg);
+  color: var(--pvd-text);
+  box-shadow: var(--pvd-shadow);
+  font: 500 13px/1.2 var(--pvd-font);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+}
+.pvd-pop--show { opacity: 1; visibility: visible; pointer-events: auto; }
+/* Narrow feed videos: keep only the button (and clip picker). */
+.pvd-pop--compact { gap: 4px; padding: 4px; }
+.pvd-pop--compact .pvd-pop__meta, .pvd-pop--compact .pvd-pop__close { display: none; }
+
+.pvd-pop__main {
   all: initial;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
+  padding: 8px 14px;
   border-radius: 999px;
-  border: 0;
-  background: #1f2a44;
-  color: #fff;
-  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--pvd-red);
+  color: #ffffff;
+  font: 700 13px/1 var(--pvd-font);
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-  transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
-  user-select: none;
-  z-index: 2147483000;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
 }
-.pvd-btn:hover { background: #0f766e; transform: translateY(-1px); }
-.pvd-btn:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
-.pvd-btn svg { flex: none; }
-.pvd-btn[hidden] { display: none !important; }
-
-.pvd-btn--overlay {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 6px 10px;
-  font-size: 12px;
-  opacity: 0.88;
+.pvd-pop__main:hover { background: var(--pvd-red-hover); }
+.pvd-pop__main:focus-visible, .pvd-pop__close:focus-visible, .pvd-pop__clip:focus-visible {
+  outline: 2px solid var(--pvd-red); outline-offset: 2px;
 }
-.pvd-btn--overlay:hover { opacity: 1; }
+.pvd-pop__main svg { flex: none; }
+.pvd-pop__main[data-state="busy"] { opacity: 0.75; cursor: progress; }
+.pvd-pop__main[data-state="done"] { background: #0a7d3b; }
+.pvd-pop__main[data-state="error"] { background: #6b6b6b; }
 
-.pvd-btn--floating {
-  position: fixed;
-  left: 96px; /* clear of Pinterest's left navigation rail */
-  bottom: 24px;
-  padding: 12px 18px;
-  font-size: 14px;
+.pvd-pop__meta {
+  all: initial;
+  color: var(--pvd-muted);
+  font: 500 12px/1.2 var(--pvd-font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
 }
-@media (max-width: 820px) { .pvd-btn--floating { left: 16px; bottom: 80px; } }
+.pvd-pop__meta:empty { display: none; }
 
-.pvd-btn[data-state="busy"] { background: #475569; cursor: progress; }
-.pvd-btn[data-state="done"] { background: #15803d; }
-.pvd-btn[data-state="error"] { background: #b91c1c; }
+.pvd-pop__clip {
+  all: initial;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--pvd-border);
+  background: var(--pvd-bg);
+  color: var(--pvd-text);
+  font: 500 12px/1.2 var(--pvd-font);
+  cursor: pointer;
+}
+.pvd-pop__clip[hidden] { display: none; }
+
+.pvd-pop__close {
+  all: initial;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--pvd-muted);
+  cursor: pointer;
+}
+.pvd-pop__close:hover { background: var(--pvd-border); color: var(--pvd-text); }
 
 .pvd-toast {
   all: initial;
@@ -54,15 +118,15 @@
   box-sizing: border-box;
   padding: 11px 16px;
   border-radius: 12px;
-  background: #1f2a44;
-  color: #fff;
-  font: 500 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  background: var(--pvd-text);
+  color: var(--pvd-bg);
+  font: 500 14px/1.4 var(--pvd-font);
+  box-shadow: var(--pvd-shadow);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
   z-index: 2147483001;
 }
 .pvd-toast--show { opacity: 1; transform: translate(-50%, 0); }
-.pvd-toast[data-kind="success"] { background: #15803d; }
-.pvd-toast[data-kind="error"] { background: #b91c1c; }
+.pvd-toast[data-kind="success"] { background: #0a7d3b; color: #ffffff; }
+.pvd-toast[data-kind="error"] { background: var(--pvd-red); color: #ffffff; }

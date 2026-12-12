@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings – MP4 Video Downloader for Pinterest</title>
+  <link rel="stylesheet" href="../ui/base.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <img src="../icons/icon-48.png" alt="" width="40" height="40">
+      <div>
+        <h1>Settings</h1>
+        <p class="sub">MP4 Video Downloader for Pinterest</p>
+      </div>
+      <span id="saved" class="saved" role="status" aria-live="polite"></span>
+    </header>
+
+    <section class="panel" aria-labelledby="h-appearance">
+      <h2 id="h-appearance">Appearance</h2>
+      <div class="setting">
+        <div class="setting__text">
+          <div class="setting__label">Theme</div>
+          <div class="setting__help">Used by the popup, this page and the download button on Pinterest.</div>
+        </div>
+        <div class="segmented" role="radiogroup" aria-label="Theme">
+          <label><input type="radio" name="theme" value="system"><span>System</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-downloads">
+      <h2 id="h-downloads">Downloads</h2>
+
+      <div class="setting setting--stack">
+        <div class="setting__text">
+          <label class="setting__label" for="folder">Save videos in this folder</label>
+          <div class="setting__help">A folder inside your Downloads folder. Leave empty to save directly in Downloads. Use “/” for sub-folders, e.g. <code>Videos/Pinterest</code>.</div>
+        </div>
+        <div class="folder">
+          <span class="folder__prefix">Downloads /</span>
+          <input id="folder" class="field" type="text" placeholder="(Downloads folder)" spellcheck="false" maxlength="200">
+        </div>
+        <div class="setting__help">Files are saved as <code id="path-preview"></code></div>
+        <div class="setting__help">
+          Chrome only lets extensions save inside its Downloads folder. To use a folder somewhere else on your computer,
+          <button id="open-chrome-downloads" class="link-btn" type="button">change Chrome’s download location</button>
+          or turn on “Ask where to save each file” below.
+        </div>
+      </div>
+
+      <div class="setting">
+        <div class="setting__text">
+          <label class="setting__label" for="saveAs">Ask where to save each file</label>
+          <div class="setting__help">Shows the “Save as” window for every download, so you can pick any folder.</div>
+        </div>
+        <label class="switch"><input id="saveAs" type="checkbox"><span></span></label>
+      </div>
+
+      <div class="setting">
+        <div class="setting__text">
+          <label class="setting__label" for="hoverPopup">Show download button when hovering a video</label>
+          <div class="setting__help">A small “Download video” bar appears on Pinterest videos when you point at them.</div>
+        </div>
+        <label class="switch"><input id="hoverPopup" type="checkbox"><span></span></label>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-history">
+      <h2 id="h-history">Recent downloads</h2>
+      <div class="setting">
+        <div class="setting__text">
+          <label class="setting__label" for="keepHistory">Remember recent downloads</label>
+          <div class="setting__help">Keeps a list of your last 30 downloads in the popup. Stored only on this computer.</div>
+        </div>
+        <label class="switch"><input id="keepHistory" type="checkbox"><span></span></label>
+      </div>
+      <div class="setting">
+        <div class="setting__text">
+          <div class="setting__label">Clear the list</div>
+          <div class="setting__help" id="recent-count"></div>
+        </div>
+        <button id="clear" class="btn btn--ghost btn--small" type="button">Clear recent downloads</button>
+      </div>
+    </section>
+
+    <p class="foot">Not affiliated with Pinterest, Inc. Download only videos you own or have permission to save.</p>
+  </div>
+
+  <script src="../lib/settings.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

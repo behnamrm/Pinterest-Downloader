@@ -2,17 +2,18 @@
 
 A Chrome extension (Manifest V3) that downloads Pinterest videos as **MP4** files.
 
-![Screenshot](store/screenshot-2-pin.png)
+![Screenshot](store/screenshot-1-hover.png)
 
 ## Features
 
-- **Download video** button on every video pin page.
-- **MP4** button on videos in the feed, search results and related pins.
-- Toolbar popup: shows the video on the current pin, or paste any `pinterest.com/pin/…` or `pin.it/…` link.
+- **Hover to download:** point at any Pinterest video and a "Download video" bar appears with quality, size and length.
+- **Toolbar popup:** paste any `pinterest.com/pin/…` or `pin.it/…` link, preview the video, then download it.
+- **Recent downloads:** show in folder, download again, remove; can be turned off or cleared.
+- **Settings page:** download folder (inside Downloads), ask where to save, theme (system/light/dark), hover bar on/off.
 - Right-click menu on pin links: *Download Pinterest video (MP4)*.
 - Idea pins with several clips: download one or all.
 - Picks the best H.264 + AAC MP4 (plays everywhere); falls back to deriving the MP4 from the stream if the pin only lists HLS.
-- Clean file names from the pin title (hashtags/emoji removed), optional `Pinterest/` subfolder and "ask where to save".
+- Clean file names from the pin title (hashtags/emoji removed).
 - No servers, no analytics, no remote code. See the [privacy policy](docs/privacy-policy.md).
 
 ## Install for testing
@@ -40,8 +41,11 @@ extension/            ← the extension (this folder is what gets zipped)
   manifest.json
   background.js       service worker: resolve pins, start downloads, context menu
   lib/resolver.js     pin ID parsing, Pinterest API/HTML parsing, quality ranking, file names
-  content/            in-page buttons and toast on Pinterest
-  popup/              toolbar popup
+  lib/settings.js     settings, theme, recent-downloads list, formatting helpers
+  content/            hover download bar and toast on Pinterest
+  popup/              toolbar popup (link preview, recent downloads)
+  options/            settings page
+  ui/base.css         shared light/dark theme
   icons/
 store/                Web Store images + listing text
 docs/                 privacy policy (for GitHub Pages)

@@ -13,30 +13,30 @@ MP4 Video Downloader for Pinterest
 
 **Summary / short description** (comes from manifest.json, max 132 chars):
 ```
-Download Pinterest videos as MP4 files in one click. Works on pins, idea pins and pin.it links.
+Download Pinterest videos as MP4. Hover a video to download, preview pasted links, recent downloads, dark mode.
 ```
 
 **Description:**
 ```
-MP4 Video Downloader for Pinterest lets you save Pinterest videos to your computer as standard MP4 files, in one click.
+MP4 Video Downloader for Pinterest saves Pinterest videos to your computer as standard MP4 files.
 
 HOW IT WORKS
-• Open any video pin and click the "Download video" button in the bottom-left corner.
-• Or click the "MP4" button that appears on videos in your feed and in search results.
-• Or click the extension's icon in the toolbar and paste a pinterest.com/pin/… or pin.it/… link.
+• Point at any video on Pinterest: a small "Download video" bar appears with its quality, size and length. One click saves the MP4.
+• Or click the toolbar icon and paste a pinterest.com/pin/… or pin.it/… link. Preview the video right in the popup, then download it.
 • Or right-click any pin link and choose "Download Pinterest video (MP4)".
 
 FEATURES
 • Real MP4 files (H.264 video + AAC audio) that play on Windows, macOS, phones and video editors.
 • Picks the best available quality automatically.
+• Video preview before you download.
+• Recent downloads list: open the folder, download again, or remove from the list.
+• Choose your download folder inside Downloads, or ask where to save each file.
+• Light and dark mode (or follow your system).
 • Idea pins with several clips: download one clip or all of them.
-• Works with pin.it short links.
-• Clean file names based on the pin title.
-• Optional: save into a "Pinterest" folder, or choose where to save each file.
-• Works on Pinterest country sites (pinterest.co.uk, pinterest.de, pinterest.fr, …).
+• Works with pin.it short links and Pinterest country sites (pinterest.co.uk, pinterest.de, pinterest.fr, …).
 
 PRIVACY
-The extension has no servers, no analytics, no ads and no tracking. It only talks to Pinterest to find the video and saves the file directly with Chrome's download manager. Nothing about you is collected or shared.
+The extension has no servers, no analytics, no ads and no tracking. It only talks to Pinterest to find the video and saves the file with Chrome's download manager. Your settings and recent-downloads list stay in your browser. Nothing about you is collected or shared.
 
 NOTES
 • Videos that a pin only links to on other websites (for example YouTube) are not supported.
@@ -54,7 +54,7 @@ This extension is an independent project and is not affiliated with, endorsed or
 | Dashboard field | File |
 |---|---|
 | Store icon (128×128) | `store/store-icon-128.png` |
-| Screenshots (1280×800, upload in this order) | `store/screenshot-1-feed.png`, `store/screenshot-2-pin.png`, `store/screenshot-3-popup.png` |
+| Screenshots (1280×800, upload in this order) | `store/screenshot-1-hover.png`, `store/screenshot-2-preview.png`, `store/screenshot-3-dark.png`, `store/screenshot-4-settings.png` |
 | Small promo tile (440×280) | `store/promo-small-440x280.png` |
 | Marquee promo tile (1400×560, optional) | `store/promo-marquee-1400x560.png` |
 
@@ -80,7 +80,7 @@ Used to save the Pinterest video the user chose as an MP4 file through Chrome's 
 
 `storage`
 ```
-Stores the user's two preferences: whether to save files into a "Pinterest" subfolder and whether to ask where to save each file.
+Stores the user's preferences (download folder, ask where to save, theme, hover button on/off) and, on this computer only, the list of recent downloads shown in the popup.
 ```
 
 `contextMenus`

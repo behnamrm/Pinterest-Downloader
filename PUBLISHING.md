@@ -36,7 +36,7 @@ The Web Store requires a public privacy policy URL. The policy is already writte
 
 ## 4. Build the upload ZIP
 
-The ready-made file is [`dist/pinterest-mp4-downloader-1.0.1.zip`](dist/). To rebuild it after changes:
+The ready-made file is [`dist/pinterest-mp4-downloader-1.1.0.zip`](dist/). To rebuild it after changes:
 
 ```bash
 ./scripts/package.sh
@@ -44,8 +44,8 @@ The ready-made file is [`dist/pinterest-mp4-downloader-1.0.1.zip`](dist/). To re
 
 ## 5. Upload and fill in the listing
 
-1. In the Developer Dashboard click **+ New item** and upload `dist/pinterest-mp4-downloader-1.0.1.zip`.
-2. **Store listing** tab: paste the description, choose the category, upload the icon, the 3 screenshots and the promo tiles (see `store/listing.md`).
+1. In the Developer Dashboard click **+ New item** and upload `dist/pinterest-mp4-downloader-1.1.0.zip`.
+2. **Store listing** tab: paste the description, choose the category, upload the icon, the 4 screenshots and the promo tiles (see `store/listing.md`).
 3. **Privacy practices** tab: paste the single-purpose text and each permission justification, answer **No** to remote code, tick no data types, tick the three certifications, and paste the privacy policy URL.
 4. **Distribution** tab: Public, all regions, free.
 5. Click **Save draft**, then **Submit for review**.
@@ -54,7 +54,7 @@ You can choose **Publish automatically after approval**, or publish manually whe
 
 ## 6. Updating later
 
-1. Change the code and bump `"version"` in `extension/manifest.json` (e.g. `1.0.1` → `1.0.2`).
+1. Change the code and bump `"version"` in `extension/manifest.json` (e.g. `1.1.0` → `1.1.1`).
 2. Run `./scripts/package.sh`.
 3. In the dashboard open the item → **Package** → **Upload new package** → submit for review.
 

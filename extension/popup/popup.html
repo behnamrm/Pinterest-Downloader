@@ -4,56 +4,72 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MP4 Video Downloader</title>
+  <link rel="stylesheet" href="../ui/base.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <header class="top">
-    <img src="../icons/icon-48.png" alt="" width="28" height="28">
-    <div>
+    <img src="../icons/icon-48.png" alt="" width="30" height="30">
+    <div class="brand">
       <h1>MP4 Video Downloader</h1>
       <p class="sub">for Pinterest</p>
     </div>
+    <button id="theme-btn" class="icon-btn" type="button" title="Switch light / dark" aria-label="Switch light or dark mode">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.4 5.4 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+    </button>
+    <button id="settings-btn" class="icon-btn" type="button" title="Settings" aria-label="Open settings">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.1 7.1 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.66 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.1 7.1 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.84c.25 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+    </button>
   </header>
 
   <main>
+    <form id="link-form" class="link-form" autocomplete="off">
+      <label for="link" class="visually-hidden">Pinterest link</label>
+      <input id="link" class="field" type="url" placeholder="Paste a Pinterest link (pin or pin.it)" spellcheck="false">
+      <button type="submit" class="btn btn--ghost btn--small">Go</button>
+    </form>
+
     <section id="current" class="card" aria-live="polite">
       <div id="state-idle" class="hint">
-        Open a Pinterest video pin, or paste a pin link below.
+        Open a Pinterest video pin, hover a video, or paste a link above to preview and download it.
       </div>
       <div id="state-loading" class="hint" hidden>
-        <span class="spinner" aria-hidden="true"></span> Looking for videos…
+        <span class="spinner" aria-hidden="true"></span> Looking for the video…
       </div>
       <div id="state-error" class="error" hidden></div>
       <div id="state-result" hidden>
-        <div class="pin">
-          <img id="thumb" alt="" hidden>
-          <p id="title" class="title"></p>
+        <div class="player">
+          <video id="preview" controls playsinline preload="metadata" muted></video>
         </div>
-        <ul id="videos" class="videos"></ul>
+        <div id="clips" class="clips" role="tablist" aria-label="Clips" hidden></div>
+        <p id="title" class="title"></p>
+        <div class="row">
+          <span id="meta" class="meta"></span>
+          <button id="download-btn" class="btn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3zM5 19h14v2H5z"/></svg>
+            <span>Download MP4</span>
+          </button>
+        </div>
+        <button id="download-all" class="btn btn--ghost btn--small all-btn" type="button" hidden></button>
       </div>
     </section>
 
-    <form id="link-form" class="link-form" autocomplete="off">
-      <label for="link" class="label">Pin link</label>
-      <div class="row">
-        <input id="link" type="url" placeholder="pinterest.com/pin/… or pin.it/…" required>
-        <button type="submit" class="btn secondary">Find</button>
+    <section class="recent" aria-labelledby="recent-h">
+      <div class="recent__head">
+        <h2 id="recent-h">Recent downloads</h2>
+        <button id="clear-recent" class="link-btn" type="button" hidden>Clear</button>
       </div>
-    </form>
-
-    <details class="settings">
-      <summary>Settings</summary>
-      <label class="check"><input type="checkbox" id="opt-subfolder"> Save into a “Pinterest” folder</label>
-      <label class="check"><input type="checkbox" id="opt-saveas"> Ask where to save each file</label>
-    </details>
+      <ul id="recent-list" class="recent__list"></ul>
+      <p id="recent-empty" class="recent__empty">Videos you download will show up here.</p>
+    </section>
   </main>
 
   <footer>
-    Download only videos you own or have permission to save.<br>
-    Not affiliated with or endorsed by Pinterest, Inc.
+    Download only videos you own or have permission to save. Not affiliated with Pinterest, Inc.
   </footer>
 
   <script src="../lib/resolver.js"></script>
+  <script src="../lib/settings.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

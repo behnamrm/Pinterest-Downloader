@@ -1,9 +1,10 @@
-/* background service worker: resolves pins and starts downloads. */
-importScripts('lib/resolver.js');
+/* background service worker: resolves pins, starts downloads, keeps the recent list. */
+importScripts('lib/resolver.js', 'lib/settings.js');
 
 const R = self.PinVideoResolver;
-const DEFAULT_SETTINGS = { saveAs: false, subfolder: true };
+const S = self.PvdSettings;
 const MENU_ID = 'pvd-download';
+const CACHE_MS = 10 * 60 * 1000;
 const PIN_URL_PATTERNS = [
   '*://*.pinterest.com/pin/*', '*://*.pinterest.ca/pin/*', '*://*.pinterest.co.uk/pin/*',
   '*://*.pinterest.com.au/pin/*', '*://*.pinterest.de/pin/*', '*://*.pinterest.fr/pin/*',
@@ -13,16 +14,6 @@ const PIN_URL_PATTERNS = [
   '*://*.pinterest.se/pin/*', '*://*.pinterest.dk/pin/*', '*://*.pinterest.cl/pin/*',
   '*://*.pinterest.co.kr/pin/*', '*://*.pinterest.ph/pin/*', '*://pin.it/*'
 ];
-
-// ---------------------------------------------------------------- settings
-
-async function getSettings() {
-  try {
-    return { ...DEFAULT_SETTINGS, ...(await chrome.storage.sync.get(DEFAULT_SETTINGS)) };
-  } catch {
-    return { ...DEFAULT_SETTINGS };
-  }
-}
 
 // ---------------------------------------------------------------- resolving
 
@@ -54,39 +45,46 @@ async function fetchViaTab(tabId, pinId) {
   }
 }
 
-async function urlExists(url) {
+/** HEAD the file: does it exist, and how big is it? */
+async function probe(url) {
   try {
     const res = await fetch(url, { method: 'HEAD', credentials: 'omit' });
     const type = res.headers.get('content-type') || '';
-    return res.ok && !/text\/html|xml/i.test(type);
+    if (!res.ok || /text\/html|xml/i.test(type)) return { ok: false, size: 0 };
+    return { ok: true, size: Number(res.headers.get('content-length')) || 0 };
   } catch {
-    return false;
+    return { ok: false, size: 0 };
   }
 }
 
 /** Turn raw groups into a list of downloadable videos (one per clip). */
 async function buildVideos(groups) {
-  const videos = [];
-  for (const group of groups) {
+  const perGroup = await Promise.all(groups.map(async (group) => {
     for (const cand of R.rankCandidates(group)) {
-      if (cand.verified || await urlExists(cand.url)) {
-        videos.push({
-          url: cand.url,
-          width: cand.width,
-          height: cand.height,
-          duration: cand.duration,
-          quality: R.qualityLabel(cand),
-          hevc: /hevc|h265/i.test(cand.url)
-        });
-        break;
-      }
+      const info = await probe(cand.url);
+      if (!info.ok && !cand.verified) continue;
+      return {
+        url: cand.url,
+        width: cand.width,
+        height: cand.height,
+        duration: cand.duration,
+        size: info.size,
+        quality: R.qualityLabel(cand),
+        hevc: /hevc|h265/i.test(cand.url)
+      };
     }
-  }
-  return videos;
+    return null;
+  }));
+  return perGroup.filter(Boolean);
 }
+
+const cache = new Map(); // pinId -> { at, result }
 
 async function resolve(request) {
   const pinId = await pinIdFrom(request);
+  const hit = cache.get(pinId);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.result;
+
   let data = request.prefetched && request.prefetched.pinId === pinId ? request.prefetched : null;
   if (!data) data = await fetchViaTab(request.tabId, pinId);
   if (!data || !data.groups || !data.groups.length) {
@@ -100,14 +98,17 @@ async function resolve(request) {
       ? 'This pin links to a video hosted on another website, so it cannot be downloaded here.'
       : 'No downloadable video was found in this pin.';
   }
-  return {
+  const result = {
     ok: videos.length > 0,
     pinId,
     title: data.title,
     thumbnail: data.thumbnail || null,
+    pinUrl: `https://www.pinterest.com/pin/${pinId}/`,
     videos,
     error
   };
+  if (result.ok) cache.set(pinId, { at: Date.now(), result });
+  return result;
 }
 
 // ---------------------------------------------------------------- downloading
@@ -121,20 +122,34 @@ function isAllowedVideoUrl(url) {
   }
 }
 
-async function downloadOne(video, { title, pinId, index, total }) {
+async function downloadOne(video, info, index, settings) {
   if (!isAllowedVideoUrl(video.url)) throw new Error('Refusing to download an unexpected URL.');
-  const settings = await getSettings();
-  const base = R.safeFileName(title) || 'pinterest-video';
-  const suffix = total > 1 ? `-${index + 1}` : '';
-  const folder = settings.subfolder ? 'Pinterest/' : '';
-  const filename = `${folder}${base}-${pinId}${suffix}.mp4`;
-  const opts = { url: video.url, saveAs: !!settings.saveAs, conflictAction: 'uniquify' };
+  const base = R.safeFileName(info.title) || 'pinterest-video';
+  const suffix = info.videos.length > 1 ? `-${index + 1}` : '';
+  const folder = settings.folder ? `${settings.folder}/` : '';
+  const opts = { url: video.url, saveAs: settings.saveAs, conflictAction: 'uniquify' };
+  let downloadId;
   try {
-    return await chrome.downloads.download({ ...opts, filename });
-  } catch (e) {
-    // Some titles still upset the OS; fall back to a plain name.
-    return chrome.downloads.download({ ...opts, filename: `${folder}pinterest-${pinId}${suffix}.mp4` });
+    downloadId = await chrome.downloads.download({ ...opts, filename: `${folder}${base}-${info.pinId}${suffix}.mp4` });
+  } catch {
+    // Some titles or folder names still upset the OS; fall back to a plain name in Downloads.
+    downloadId = await chrome.downloads.download({ ...opts, filename: `pinterest-${info.pinId}${suffix}.mp4` });
   }
+  if (settings.keepHistory && downloadId != null) {
+    await S.addRecent({
+      downloadId,
+      pinId: info.pinId,
+      title: info.title,
+      thumbnail: info.thumbnail,
+      pinUrl: info.pinUrl,
+      videoUrl: video.url,
+      quality: video.quality,
+      size: video.size || 0,
+      clip: info.videos.length > 1 ? index + 1 : null,
+      time: Date.now()
+    });
+  }
+  return downloadId;
 }
 
 async function download(request) {
@@ -142,12 +157,12 @@ async function download(request) {
   if (!info.videos || !info.videos.length) {
     return { ok: false, error: info.error || 'No downloadable video was found in this pin.' };
   }
-  const list = Number.isInteger(request.index) ? [info.videos[request.index]].filter(Boolean) : info.videos;
-  for (let i = 0; i < list.length; i++) {
-    const index = Number.isInteger(request.index) ? request.index : i;
-    await downloadOne(list[i], { title: info.title, pinId: info.pinId, index, total: info.videos.length });
+  const settings = await S.load();
+  const indexes = Number.isInteger(request.index) ? [request.index] : info.videos.map((_, i) => i);
+  for (const i of indexes) {
+    if (info.videos[i]) await downloadOne(info.videos[i], info, i, settings);
   }
-  return { ok: true, count: list.length, title: info.title };
+  return { ok: true, count: indexes.length, title: info.title };
 }
 
 // ---------------------------------------------------------------- messaging
@@ -169,7 +184,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 // ---------------------------------------------------------------- context menu
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
+  await S.migrate().catch(() => {}); // upgrade v1.0 settings
   chrome.contextMenus.removeAll(() => {
     // Right-click on a link to a pin (on any site).
     chrome.contextMenus.create({

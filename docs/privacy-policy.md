@@ -4,7 +4,7 @@ title: MP4 Video Downloader for Pinterest – Privacy Policy
 
 # MP4 Video Downloader for Pinterest – Privacy Policy
 
-_Last updated: November 25, 2026_
+_Last updated: December 12, 2026_
 
 MP4 Video Downloader for Pinterest ("the extension") is a Chrome extension that downloads videos from Pinterest pins as MP4 files.
 
@@ -19,7 +19,8 @@ MP4 Video Downloader for Pinterest ("the extension") is a Chrome extension that 
 | The address of the Pinterest page or pin link you choose to download | To find the pin's ID | Stays in your browser |
 | Public pin information from `pinterest.com` (title, thumbnail, video links) | To find the MP4 file for the pin | Requested directly from Pinterest; stays in your browser |
 | The video file from `pinimg.com` | To save it to your computer | Saved by Chrome to your Downloads folder |
-| Your two settings ("Save into a Pinterest folder", "Ask where to save") | To remember your preferences | Stored with `chrome.storage.sync` in your own Google account's Chrome sync data |
+| Your settings (download folder, "Ask where to save", theme, hover button on/off, "Remember recent downloads") | To remember your preferences | Stored with `chrome.storage.sync` in your own Google account's Chrome sync data |
+| Your recent downloads list (pin title, thumbnail link, pin link, video link, size, time) | To show the "Recent downloads" list in the popup | Stored with `chrome.storage.local`, only on this computer. You can turn it off or clear it in Settings |
 
 When the extension asks Pinterest for pin information, your browser sends that request to Pinterest the same way Pinterest's own website does, including your normal Pinterest cookies if you are logged in. Pinterest's own [privacy policy](https://policy.pinterest.com/privacy-policy) covers those requests. The extension never reads, stores or sends your cookies or login details anywhere.
 
@@ -33,7 +34,7 @@ When the extension asks Pinterest for pin information, your browser sends that r
 ## Permissions
 
 - **downloads** – to save the MP4 file to your computer.
-- **storage** – to remember your two settings.
+- **storage** – to remember your settings and your recent-downloads list.
 - **contextMenus** – to add "Download Pinterest video (MP4)" to the right-click menu.
 - **Access to pinterest.com, pin.it and pinimg.com** – to read pin information, expand pin.it short links and fetch the video file.
 

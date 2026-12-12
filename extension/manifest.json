@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "MP4 Video Downloader for Pinterest",
   "short_name": "MP4 Downloader",
-  "version": "1.0.1",
-  "description": "Download Pinterest videos as MP4 files in one click. Works on pins, idea pins and pin.it links.",
+  "version": "1.1.0",
+  "description": "Download Pinterest videos as MP4. Hover a video to download, preview pasted links, recent downloads, dark mode.",
   "minimum_chrome_version": "110",
   "icons": {
     "16": "icons/icon-16.png",
@@ -20,10 +20,18 @@
       "48": "icons/icon-48.png"
     }
   },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["downloads", "storage", "contextMenus"],
+  "permissions": [
+    "downloads",
+    "storage",
+    "contextMenus"
+  ],
   "host_permissions": [
     "https://*.pinterest.com/*",
     "https://pin.it/*",
@@ -53,8 +61,14 @@
         "https://*.pinterest.co.kr/*",
         "https://*.pinterest.ph/*"
       ],
-      "js": ["lib/resolver.js", "content/content.js"],
-      "css": ["content/content.css"],
+      "js": [
+        "lib/resolver.js",
+        "lib/settings.js",
+        "content/content.js"
+      ],
+      "css": [
+        "content/content.css"
+      ],
       "run_at": "document_idle"
     }
   ]
