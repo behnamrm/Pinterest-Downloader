@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "MP4 Video Downloader for Pinterest",
   "short_name": "MP4 Downloader",
-  "version": "1.1.0",
-  "description": "Download Pinterest videos as MP4. Hover a video to download, preview pasted links, recent downloads, dark mode.",
+  "version": "1.2.0",
+  "description": "Download Pinterest videos as MP4 and photos in full size. Select many pins as one ZIP. Hover to download, link preview, dark mode.",
   "minimum_chrome_version": "110",
   "icons": {
     "16": "icons/icon-16.png",
@@ -30,7 +30,8 @@
   "permissions": [
     "downloads",
     "storage",
-    "contextMenus"
+    "contextMenus",
+    "offscreen"
   ],
   "host_permissions": [
     "https://*.pinterest.com/*",

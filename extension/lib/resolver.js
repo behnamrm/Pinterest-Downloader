@@ -1,5 +1,5 @@
 /*
- * shared pin/video resolution helpers.
+ * shared pin/video/photo resolution helpers.
  *
  * Loaded as a classic script in three places:
  *   - the background service worker (importScripts)
@@ -162,6 +162,97 @@
     return res.text();
   }
 
+  // ------------------------------------------------------------ photos
+
+  const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp)(?:[?#]|$)/i;
+
+  function isImageUrl(url) {
+    return /^https:\/\/i\.pinimg\.com\//i.test(String(url || '')) && IMAGE_EXT_RE.test(url);
+  }
+
+  /** File extension of an image URL ("jpg" when unknown). */
+  function imageExt(url) {
+    const m = String(url || '').match(IMAGE_EXT_RE);
+    const ext = m ? m[1].toLowerCase() : 'jpg';
+    return ext === 'jpeg' ? 'jpg' : ext;
+  }
+
+  /** i.pinimg.com/236x/ab/cd/ef/hash.jpg -> i.pinimg.com/originals/ab/cd/ef/hash.jpg */
+  function originalImageUrl(url) {
+    return String(url || '').replace(/^(https:\/\/i\.pinimg\.com\/)[^/]+\/(?=[0-9a-f]{2}\/)/i, '$1originals/');
+  }
+
+  /** Pick the largest picture from a `{ "236x": {url,width,height}, "orig": {...} }` size map. */
+  function bestImage(sizes) {
+    if (!sizes || typeof sizes !== 'object' || Array.isArray(sizes)) return null;
+    let best = null;
+    for (const [key, v] of Object.entries(sizes)) {
+      if (!v || typeof v.url !== 'string' || !isImageUrl(v.url)) continue;
+      const cand = { url: v.url, width: Number(v.width) || 0, height: Number(v.height) || 0 };
+      const isOrig = /^orig/i.test(key);
+      const area = cand.width * cand.height;
+      if (!best || (isOrig && !best.orig) || (isOrig === best.orig && area > best.area)) {
+        best = { ...cand, orig: isOrig, area };
+      }
+    }
+    if (!best) return null;
+    return { url: best.url, width: best.width, height: best.height };
+  }
+
+  /**
+   * All photos of a pin, in order: carousel slides / idea-pin pages when present,
+   * otherwise the pin's main image.
+   */
+  function collectImages(pin) {
+    if (!pin || typeof pin !== 'object') return [];
+    const nested = [];
+    const seen = new WeakSet();
+
+    function walk(node, depth) {
+      if (!node || typeof node !== 'object' || depth > 14 || seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) { node.forEach((n) => walk(n, depth + 1)); return; }
+      for (const [key, value] of Object.entries(node)) {
+        if (SKIP_KEYS.has(key) || key === 'video_list') continue;
+        if (key === 'images' && depth > 0) {
+          const img = bestImage(value);
+          if (img) { nested.push(img); continue; }
+        }
+        walk(value, depth + 1);
+      }
+    }
+    walk(pin, 0);
+
+    const main = bestImage(pin.images);
+    const list = nested.length ? nested : (main ? [main] : []);
+    const byHash = new Map();
+    for (const img of list) {
+      const h = videoHash(img.url);
+      if (!byHash.has(h)) byHash.set(h, img);
+    }
+    return [...byHash.values()];
+  }
+
+  /** Fallback for the HTML page: the og:image is the pin's main picture. */
+  function imagesFromHtml(html) {
+    const m = String(html).match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
+      String(html).match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+    const url = m && decodeEntities(m[1]);
+    return url && isImageUrl(url) ? [{ url, width: 0, height: 0 }] : [];
+  }
+
+  /** Pick the largest URL out of an <img srcset>. */
+  function largestFromSrcset(srcset) {
+    let best = null;
+    for (const part of String(srcset || '').split(',')) {
+      const [url, d] = part.trim().split(/\s+/);
+      if (!url) continue;
+      const n = parseFloat(d) || 1;
+      if (!best || n > best.n) best = { url, n };
+    }
+    return best ? best.url : null;
+  }
+
   function pickTitle(pin, pinId) {
     const candidates = [
       pin && pin.title,
@@ -191,23 +282,26 @@
   }
 
   /**
-   * Resolve a pin to raw video groups.
+   * Resolve a pin to its raw media: video groups and photos.
    * Tries Pinterest's JSON API first, then falls back to parsing the pin page.
    */
-  async function fetchPinVideos(pinId, origin) {
+  async function fetchPinMedia(pinId, origin) {
     let pin = null;
     let groups = [];
+    let images = [];
     let apiError = null;
     try {
       pin = await fetchPinResource(pinId, origin);
       groups = collectVideoGroups(pin);
+      images = collectImages(pin);
     } catch (e) {
       apiError = e;
     }
-    if (!groups.length) {
+    if (!groups.length && !images.length) {
       try {
         const html = await fetchPinHtml(pinId, origin);
         groups = collectFromHtml(html, pinId);
+        images = imagesFromHtml(html);
         if (!pin) {
           const t = html.match(/<title[^>]*>([^<]*)<\/title>/i);
           pin = { title: t ? decodeEntities(t[1]).replace(/\s*\|\s*Pinterest\s*$/i, '') : '' };
@@ -219,9 +313,10 @@
     return {
       pinId: String(pinId),
       title: pickTitle(pin, pinId),
-      thumbnail: pickThumbnail(pin),
+      thumbnail: pickThumbnail(pin) || (images[0] && images[0].url) || null,
       externalLink: groups.length ? null : externalVideoLink(pin),
-      groups
+      groups,
+      images
     };
   }
 
@@ -299,8 +394,17 @@
     isPinterestHost,
     fetchPinResource,
     fetchPinHtml,
-    fetchPinVideos,
+    fetchPinMedia,
+    fetchPinVideos: fetchPinMedia, // v1.1 name
     collectVideoGroups,
+    collectImages,
+    bestImage,
+    imagesFromHtml,
+    isImageUrl,
+    imageExt,
+    originalImageUrl,
+    largestFromSrcset,
+    videoHash,
     collectFromHtml,
     rankCandidates,
     hlsToMp4,

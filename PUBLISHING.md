@@ -36,7 +36,7 @@ The Web Store requires a public privacy policy URL. The policy is already writte
 
 ## 4. Build the upload ZIP
 
-The ready-made file is [`dist/pinterest-mp4-downloader-1.1.0.zip`](dist/). To rebuild it after changes:
+The ready-made file is [`dist/pinterest-mp4-downloader-1.2.0.zip`](dist/). To rebuild it after changes:
 
 ```bash
 ./scripts/package.sh
@@ -44,8 +44,8 @@ The ready-made file is [`dist/pinterest-mp4-downloader-1.1.0.zip`](dist/). To re
 
 ## 5. Upload and fill in the listing
 
-1. In the Developer Dashboard click **+ New item** and upload `dist/pinterest-mp4-downloader-1.1.0.zip`.
-2. **Store listing** tab: paste the description, choose the category, upload the icon, the 4 screenshots and the promo tiles (see `store/listing.md`).
+1. In the Developer Dashboard click **+ New item** and upload `dist/pinterest-mp4-downloader-1.2.0.zip`.
+2. **Store listing** tab: paste the description, choose the category, upload the icon, the 5 screenshots and the promo tiles (see `store/listing.md`).
 3. **Privacy practices** tab: paste the single-purpose text and each permission justification, answer **No** to remote code, tick no data types, tick the three certifications, and paste the privacy policy URL.
 4. **Distribution** tab: Public, all regions, free.
 5. Click **Save draft**, then **Submit for review**.
@@ -54,7 +54,7 @@ You can choose **Publish automatically after approval**, or publish manually whe
 
 ## 6. Updating later
 
-1. Change the code and bump `"version"` in `extension/manifest.json` (e.g. `1.1.0` → `1.1.1`).
+1. Change the code and bump `"version"` in `extension/manifest.json` (e.g. `1.2.0` → `1.2.1`).
 2. Run `./scripts/package.sh`.
 3. In the dashboard open the item → **Package** → **Upload new package** → submit for review.
 
@@ -66,7 +66,7 @@ You can choose **Publish automatically after approval**, or publish manually whe
 - **Disclaimer:** the description and popup state the extension is not affiliated with Pinterest. Keep it.
 - **YouTube:** the Web Store does not allow downloading YouTube videos. The extension refuses pins whose video lives on YouTube or other sites. Don't add that.
 - **Permissions:** request nothing beyond what is listed. Each extra permission needs a justification and slows review.
-- **Screenshots:** the provided screenshots use mock content, not other people's Pinterest videos. If you replace them with real screenshots, use your own pins.
+- **Screenshots:** the provided screenshots use free Mixkit stock footage, not other people's Pinterest content. If you replace them with real screenshots, use your own pins.
 - If a reviewer rejects the item, the email names the policy. Fix that point and resubmit; it is common and not a problem.
 
 ## Known limits

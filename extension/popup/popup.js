@@ -1,4 +1,4 @@
-/* toolbar popup: preview + download, recent downloads. */
+/* toolbar popup: preview + download (video or photos), select-pins → ZIP, recent downloads. */
 (() => {
   'use strict';
   const R = globalThis.PinVideoResolver;
@@ -13,6 +13,7 @@
 
   let resolved = null;
   let selected = 0;
+  let media = 'video'; // 'video' | 'image'
   let activeTabId = null;
   let lastQuery = '';
   let settings = S.normalize({});
@@ -33,38 +34,71 @@
 
   // ------------------------------------------------------------ result + preview
 
+  function items() {
+    return media === 'image' ? resolved.images : resolved.videos;
+  }
+
+  function describeImage(img) {
+    return [img.width && img.height ? `${img.width}×${img.height}` : 'Full size',
+      (img.ext || R.imageExt(img.url)).toUpperCase(), S.formatBytes(img.size)].filter(Boolean).join(' · ');
+  }
+
   function selectClip(i) {
     selected = i;
-    const v = resolved.videos[i];
     const player = $('preview');
-    if (player.dataset.src !== v.url) {
-      player.dataset.src = v.url;
-      player.src = v.url;
-      if (resolved.thumbnail) player.poster = resolved.thumbnail;
+    const photo = $('photo');
+    if (media === 'image') {
+      const img = resolved.images[i];
+      player.pause();
+      player.hidden = true;
+      photo.hidden = false;
+      photo.src = img.url;
+      $('meta').textContent = describeImage(img);
+    } else {
+      const v = resolved.videos[i];
+      photo.hidden = true;
+      player.hidden = false;
+      if (player.dataset.src !== v.url) {
+        player.dataset.src = v.url;
+        player.src = v.url;
+        if (resolved.thumbnail) player.poster = resolved.thumbnail;
+      }
+      $('meta').textContent = describe(v);
     }
-    $('meta').textContent = describe(v);
     [...$('clips').children].forEach((b, j) => b.setAttribute('aria-selected', String(j === i)));
+  }
+
+  function setMedia(next) {
+    media = next;
+    const list = items();
+    const word = media === 'image' ? 'Photo' : 'Clip';
+    const clips = $('clips');
+    clips.textContent = '';
+    clips.hidden = list.length < 2;
+    list.forEach((_, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.textContent = `${word} ${i + 1}`;
+      b.addEventListener('click', () => selectClip(i));
+      clips.appendChild(b);
+    });
+    $('download-label').textContent = media === 'image' ? 'Download photo' : 'Download MP4';
+    const all = $('download-all');
+    all.hidden = list.length < 2;
+    all.textContent = `Download all ${list.length} ${media === 'image' ? 'photos' : 'clips'}`;
+    for (const r of document.querySelectorAll('input[name="media"]')) r.checked = r.value === media;
+    selectClip(0);
   }
 
   function renderResult(res) {
     resolved = res;
+    res.videos = res.videos || [];
+    res.images = res.images || [];
     $('title').textContent = res.title;
-    const clips = $('clips');
-    clips.textContent = '';
-    clips.hidden = res.videos.length < 2;
-    res.videos.forEach((v, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('role', 'tab');
-      b.textContent = `Clip ${i + 1}`;
-      b.addEventListener('click', () => selectClip(i));
-      clips.appendChild(b);
-    });
-    const all = $('download-all');
-    all.hidden = res.videos.length < 2;
-    all.textContent = `Download all ${res.videos.length} clips`;
+    $('media-switch').hidden = !(res.videos.length && res.images.length);
     $('preview').removeAttribute('data-src');
-    selectClip(0);
+    setMedia(res.videos.length ? 'video' : 'image');
     show('result');
   }
 
@@ -86,7 +120,7 @@
     const label = btn.querySelector('span') || btn;
     const original = label.textContent;
     label.textContent = 'Starting…';
-    const res = await send({ type: 'pvd:download', resolved, index });
+    const res = await send({ type: 'pvd:download', resolved, index, media });
     label.textContent = res.ok ? 'Downloading ✓' : 'Failed';
     if (!res.ok) showError(res.error || 'Download failed.');
     setTimeout(() => {
@@ -120,6 +154,9 @@
     tryLink($('link').value, true);
   });
 
+  for (const r of document.querySelectorAll('input[name="media"]')) {
+    r.addEventListener('change', () => { if (r.checked && resolved) setMedia(r.value); });
+  }
   $('download-btn').addEventListener('click', (e) => startDownload(selected, e.currentTarget));
   $('download-all').addEventListener('click', (e) => startDownload(undefined, e.currentTarget));
 
@@ -159,7 +196,7 @@
     $('clear-recent').hidden = !entries.length;
     $('recent-empty').hidden = entries.length > 0;
     $('recent-empty').textContent = settings.keepHistory
-      ? 'Videos you download will show up here.'
+      ? 'Videos and photos you download will show up here.'
       : 'Recent downloads are turned off in Settings.';
     const items = await Promise.all(entries.map((e) => downloadState(e.downloadId)));
     list.textContent = '';
@@ -177,7 +214,12 @@
       text.className = 'recent__text';
       const title = document.createElement('div');
       title.className = 'recent__title';
-      title.textContent = entry.clip ? `${entry.title} (clip ${entry.clip})` : entry.title;
+      const kind = entry.kind || 'video';
+      const badge = document.createElement('span');
+      badge.className = 'recent__badge';
+      badge.textContent = kind === 'zip' ? 'ZIP' : kind === 'image' ? 'PHOTO' : 'VIDEO';
+      const part = entry.clip ? ` (${kind === 'image' ? 'photo' : 'clip'} ${entry.clip})` : '';
+      title.append(badge, `${entry.title}${part}`);
       title.title = entry.title;
       const meta = document.createElement('div');
       meta.className = 'recent__meta';
@@ -206,7 +248,12 @@
         action.setAttribute('aria-label', `Download ${entry.title} again`);
         action.addEventListener('click', async () => {
           action.disabled = true;
-          const res = await send({ type: 'pvd:download', pinId: entry.pinId, index: entry.clip ? entry.clip - 1 : undefined });
+          const index = entry.clip ? entry.clip - 1 : undefined;
+          let request;
+          if (kind === 'zip') request = { type: 'pvd:zip', pinIds: entry.pinIds || [], imageUrls: entry.imageUrls || [] };
+          else if (kind === 'image' && !entry.pinId) request = { type: 'pvd:download', media: 'image', imageUrl: entry.mediaUrl };
+          else request = { type: 'pvd:download', pinId: entry.pinId, media: kind, index };
+          const res = await send(request);
           if (res.ok) await S.removeRecent(entry.downloadId);
           else showError(res.error || 'Download failed.');
           action.disabled = false;
@@ -221,10 +268,15 @@
       remove.setAttribute('aria-label', `Remove ${entry.title} from list`);
       remove.addEventListener('click', () => S.removeRecent(entry.downloadId));
 
-      // Clicking the thumbnail or title opens the pin.
+      // Clicking the thumbnail or title opens the pin (or shows the ZIP file).
+      const open = () => {
+        if (kind === 'zip') { if (st.canShow) chrome.downloads.show(entry.downloadId); return; }
+        const url = entry.pinUrl || (entry.pinId ? `https://www.pinterest.com/pin/${entry.pinId}/` : entry.mediaUrl);
+        if (url) chrome.tabs.create({ url });
+      };
       for (const el of [img, text]) {
         el.style.cursor = 'pointer';
-        el.addEventListener('click', () => chrome.tabs.create({ url: entry.pinUrl || `https://www.pinterest.com/pin/${entry.pinId}/` }));
+        el.addEventListener('click', open);
       }
 
       li.append(img, text, action, remove);
@@ -253,7 +305,20 @@
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     let url = null;
     try { url = tab && tab.url ? new URL(tab.url) : null; } catch { url = null; }
-    const pinId = url && R.isPinterestHost(url.hostname) ? R.extractPinId(url.pathname) : null;
+    const onPinterest = !!(url && R.isPinterestHost(url.hostname));
+    const pinId = onPinterest ? R.extractPinId(url.pathname) : null;
+    if (onPinterest) {
+      const btn = $('select-btn');
+      btn.hidden = false;
+      btn.addEventListener('click', async () => {
+        try {
+          await chrome.tabs.sendMessage(tab.id, { type: 'pvd:selectMode', on: true });
+          window.close();
+        } catch {
+          showError('Please reload the Pinterest page, then try again.');
+        }
+      });
+    }
     if (!pinId) {
       show('idle');
       $('link').focus();

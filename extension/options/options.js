@@ -53,7 +53,7 @@
       updatePathPreview(next.folder);
     });
 
-    for (const key of ['saveAs', 'hoverPopup', 'keepHistory']) {
+    for (const key of ['saveAs', 'hoverPopup', 'hoverPhotos', 'keepHistory']) {
       $(key).checked = s[key];
       $(key).addEventListener('change', (e) => save({ [key]: e.target.checked }));
     }

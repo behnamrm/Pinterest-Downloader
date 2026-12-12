@@ -1,4 +1,4 @@
-/* content script: download popup that appears when hovering a Pinterest video. */
+/* content script: hover download bar for videos (and photos, opt-in) and the select-pins → ZIP mode. */
 (() => {
   'use strict';
   if (window.__pvdLoaded) return;
@@ -10,6 +10,10 @@
   const ICON_DOWNLOAD =
     '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">' +
     '<path fill="currentColor" d="M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3zM5 19h14v2H5z"/></svg>';
+  const ICON_CHECK =
+    '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">' +
+    '<path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+  const MAX_PINS = 50;
   const ICON_CLOSE =
     '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">' +
     '<path fill="currentColor" d="M18.3 5.71 12 12.01l-6.3-6.3-1.41 1.41 6.3 6.3-6.3 6.3 1.41 1.41 6.3-6.3 6.3 6.3 1.41-1.41-6.3-6.3 6.3-6.3z"/></svg>';
@@ -21,7 +25,8 @@
     S.load().then((s) => {
       settings = s;
       applyTheme();
-      if (!settings.hoverPopup) hidePopup(true);
+      if (!settings.hoverPopup && activeMode === 'video') hidePopup(true);
+      if (!settings.hoverPhotos && activeMode === 'image') hidePopup(true);
     });
   });
 
@@ -35,6 +40,22 @@
     const link = video.closest('a[href*="/pin/"]');
     if (link) return R.extractPinId(link.getAttribute('href'));
     return currentPinId();
+  }
+
+  /** The pin a photo belongs to: its link, or the open pin when it is the big close-up picture. */
+  function pinIdForImage(img) {
+    const link = img.closest('a[href*="/pin/"]');
+    if (link) return R.extractPinId(link.getAttribute('href'));
+    const r = img.getBoundingClientRect();
+    return r.width >= 250 && r.height >= 250 ? currentPinId() : null;
+  }
+
+  function imageSource(img) {
+    return R.largestFromSrcset(img.getAttribute('srcset')) || img.currentSrc || img.src;
+  }
+
+  function isPinImage(img) {
+    return /^https:\/\/i\.pinimg\.com\//i.test(img.currentSrc || img.src || '');
   }
 
   function send(message) {
@@ -53,8 +74,7 @@
 
   function applyTheme() {
     const theme = S.effectiveTheme(settings.theme);
-    if (popup) popup.dataset.theme = theme;
-    if (toastEl) toastEl.dataset.theme = theme;
+    for (const el of [popup, toastEl, selLayer, selBar]) if (el) el.dataset.theme = theme;
   }
 
   // ------------------------------------------------------------ resolve cache
@@ -65,7 +85,7 @@
       const p = (async () => {
         let prefetched = null;
         try {
-          prefetched = await R.fetchPinVideos(pinId, location.origin); // same-origin, user's session
+          prefetched = await R.fetchPinMedia(pinId, location.origin); // same-origin, user's session
         } catch {
           prefetched = null; // the background will try on its own
         }
@@ -91,6 +111,7 @@
       applyTheme();
     }
     toastEl.textContent = text;
+    toastEl.style.bottom = selecting ? '96px' : ''; // stay above the selection bar
     toastEl.dataset.kind = kind || 'info';
     toastEl.classList.add('pvd-toast--show');
     clearTimeout(toastTimer);
@@ -100,8 +121,10 @@
   // ------------------------------------------------------------ hover popup
 
   let popup = null;
-  let activeVideo = null;
+  let activeVideo = null;   // the hovered <video> or <img>
   let activePinId = null;
+  let activeMode = null;    // 'video' | 'image'
+  let activeImageUrl = null;
   let hideTimer = null;
   const dismissed = new WeakSet(); // videos the user closed the popup on
 
@@ -161,15 +184,43 @@
     return [v.quality, S.formatBytes(v.size), S.formatDuration(v.duration)].filter(Boolean).join(' · ');
   }
 
-  async function showPopup(video, pinId) {
+  function mainLabel() {
+    return activeMode === 'image' ? 'Download photo' : 'Download video';
+  }
+
+  function describeImage(img) {
+    return [img.width && img.height ? `${img.width}×${img.height}` : 'Full size',
+      (img.ext || R.imageExt(img.url)).toUpperCase(), S.formatBytes(img.size)].filter(Boolean).join(' · ');
+  }
+
+  async function showImagePopup(img, pinId, url) {
+    setMain('idle', 'Download photo');
+    popup.querySelector('.pvd-pop__clip').hidden = true;
+    popup.setAttribute('aria-label', 'Download this photo');
+    if (!pinId) { setMeta('Full size'); positionPopup(); return; }
+    setMeta('Finding photo…');
+    positionPopup();
+    const res = await resolvePin(pinId);
+    if (activeVideo !== img) return;
+    const h = R.videoHash(url);
+    const match = (res.images || []).find((i) => R.videoHash(i.url) === h);
+    setMeta(match ? describeImage(match) : 'Full size');
+    positionPopup();
+  }
+
+  async function showPopup(el, pinId, mode, imageUrl) {
     if (!popup) buildPopup();
     clearTimeout(hideTimer);
-    const changed = activeVideo !== video || activePinId !== pinId;
-    activeVideo = video;
+    const changed = activeVideo !== el || activePinId !== pinId || activeMode !== mode;
+    activeVideo = el;
     activePinId = pinId;
+    activeMode = mode;
+    activeImageUrl = imageUrl || null;
     popup.classList.add('pvd-pop--show');
     if (!changed) return positionPopup();
+    if (mode === 'image') return showImagePopup(el, pinId, imageUrl);
 
+    popup.setAttribute('aria-label', 'Download this video');
     setMain('idle', 'Download video');
     setMeta('Finding video…');
     const clipSel = popup.querySelector('.pvd-pop__clip');
@@ -177,10 +228,10 @@
     positionPopup();
 
     const res = await resolvePin(pinId);
-    if (activePinId !== pinId) return; // user moved on
-    if (!res.ok) {
+    if (activePinId !== pinId || activeMode !== 'video') return; // user moved on
+    if (!res.ok || !res.videos || !res.videos.length) {
       setMain('error', 'Not available');
-      setMeta(res.error || 'No downloadable video.');
+      setMeta(res.videoError || res.error || 'No downloadable video.');
     } else {
       if (res.videos.length > 1) {
         clipSel.innerHTML = '';
@@ -203,6 +254,7 @@
       popup.classList.remove('pvd-pop--show');
       activeVideo = null;
       activePinId = null;
+      activeMode = null;
     };
     if (now) doHide();
     else hideTimer = setTimeout(doHide, HIDE_DELAY);
@@ -210,25 +262,39 @@
 
   async function startDownload() {
     const pinId = activePinId;
-    if (!pinId) return;
+    const mode = activeMode;
+    const el = activeVideo;
+    if (!el) return;
+    const idle = () => { if (activeVideo === el) setMain('idle', mainLabel()); };
     setMain('busy', 'Preparing…');
-    const res = await resolvePin(pinId);
-    if (!res.ok) {
-      setMain('error', 'Not available');
-      toast(res.error || 'No downloadable video.', 'error');
-      return;
+
+    let out;
+    if (mode === 'image') {
+      const res = pinId ? await resolvePin(pinId) : null;
+      out = await send({
+        type: 'pvd:download', media: 'image', imageUrl: activeImageUrl, pinId: pinId || undefined,
+        resolved: res && res.ok ? res : undefined, title: el.getAttribute('alt') || undefined
+      });
+    } else {
+      const res = await resolvePin(pinId);
+      if (!res.ok || !res.videos || !res.videos.length) {
+        setMain('error', 'Not available');
+        toast(res.videoError || res.error || 'No downloadable video.', 'error');
+        return;
+      }
+      const sel = popup.querySelector('.pvd-pop__clip');
+      const index = !sel.hidden && sel.value !== 'all' ? Number(sel.value) : undefined;
+      out = await send({ type: 'pvd:download', media: 'video', resolved: res, index });
     }
-    const sel = popup.querySelector('.pvd-pop__clip');
-    const index = !sel.hidden && sel.value !== 'all' ? Number(sel.value) : undefined;
-    const out = await send({ type: 'pvd:download', resolved: res, index });
     if (out.ok) {
       setMain('done', 'Downloading');
-      toast(out.count > 1 ? `Downloading ${out.count} videos` : 'Download started', 'success');
+      const what = mode === 'image' ? 'photo' : 'video';
+      toast(out.count > 1 ? `Downloading ${out.count} ${what}s` : 'Download started', 'success');
     } else {
       setMain('error', 'Failed');
       toast(out.error || 'Download failed.', 'error');
     }
-    setTimeout(() => { if (activePinId === pinId) setMain('idle', 'Download video'); }, 2500);
+    setTimeout(idle, 2500);
   }
 
   // Find the video under the pointer by geometry: Pinterest lays transparent layers over videos,
@@ -245,6 +311,19 @@
     return best && best.v;
   }
 
+  function imageAt(x, y) {
+    let best = null;
+    for (const img of document.images) {
+      if (!isPinImage(img)) continue;
+      const r = img.getBoundingClientRect();
+      if (r.width < 150 || r.height < 150) continue;
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+        if (!best || r.width * r.height < best.area) best = { img, area: r.width * r.height };
+      }
+    }
+    return best && best.img;
+  }
+
   let pending = null;
   function onPointerMove(e) {
     if (pending) { pending.x = e.clientX; pending.y = e.clientY; return; }
@@ -252,12 +331,17 @@
     requestAnimationFrame(() => {
       const { x, y } = pending;
       pending = null;
-      if (!settings.hoverPopup) return;
+      if (selecting || (!settings.hoverPopup && !settings.hoverPhotos)) return;
       if (popup && popup.contains(document.elementFromPoint(x, y))) { clearTimeout(hideTimer); return; }
-      const video = videoAt(x, y);
-      const pinId = video && !dismissed.has(video) ? pinIdForVideo(video) : null;
-      if (video && pinId) showPopup(video, pinId);
-      else if (popup && popup.classList.contains('pvd-pop--show')) hidePopup(false);
+      const video = settings.hoverPopup ? videoAt(x, y) : null;
+      if (video) {
+        const pinId = !dismissed.has(video) ? pinIdForVideo(video) : null;
+        if (pinId) return showPopup(video, pinId, 'video');
+      } else if (settings.hoverPhotos) {
+        const img = imageAt(x, y);
+        if (img && !dismissed.has(img)) return showPopup(img, pinIdForImage(img), 'image', imageSource(img));
+      }
+      if (popup && popup.classList.contains('pvd-pop--show')) hidePopup(false);
     });
   }
 
@@ -266,18 +350,235 @@
   addEventListener('scroll', positionPopup, { passive: true, capture: true });
   addEventListener('resize', positionPopup, { passive: true });
 
+  // ------------------------------------------------------------ select pins → ZIP
+
+  let selecting = false;
+  let zipping = false;
+  let selLayer = null;
+  let selBar = null;
+  let layoutQueued = false;
+  let layoutTimer = null;
+  const selected = new Set();   // keys of selected pins
+  const marks = new Map();      // key -> overlay element
+  let visible = new Map();      // key ("pin:<id>" | "img:<url>") -> rect (current layout)
+
+  /**
+   * Visible pins, keyed "pin:<id>" — every link to a pin that wraps a picture or video,
+   * plus the open pin's close-up. Grids without pin links (signed-out Pinterest) fall back
+   * to the photo itself, keyed "img:<url>".
+   */
+  function findPins() {
+    const out = new Map();
+    const add = (key, r) => {
+      if (!key || r.width < 80 || r.height < 80 || r.bottom < -300 || r.top > innerHeight + 300) return;
+      const prev = out.get(key);
+      if (!prev || r.width * r.height > prev.width * prev.height) out.set(key, r);
+    };
+    const linked = new Set();
+    for (const a of document.querySelectorAll('a[href*="/pin/"]')) {
+      if (a.closest('.pvd-sel-layer')) continue;
+      const media = a.querySelector('img, video');
+      const id = R.extractPinId(a.getAttribute('href'));
+      if (!media || !id) continue;
+      a.querySelectorAll('img, video').forEach((m) => linked.add(m));
+      let r = a.getBoundingClientRect();
+      if (r.width < 80 || r.height < 80) r = media.getBoundingClientRect();
+      add(`pin:${id}`, r);
+    }
+    const here = currentPinId();
+    let closeup = null;
+    if (here) {
+      for (const m of document.querySelectorAll('img, video')) {
+        if (linked.has(m) || (m.tagName === 'IMG' && !isPinImage(m))) continue;
+        const r = m.getBoundingClientRect();
+        if (r.width >= 250 && r.height >= 250 && (!closeup || r.width * r.height > closeup.r.width * closeup.r.height)) closeup = { m, r };
+      }
+      if (closeup) add(`pin:${here}`, closeup.r);
+    }
+    for (const card of document.querySelectorAll('[data-grid-item]')) {
+      if (card.querySelector('a[href*="/pin/"] img, a[href*="/pin/"] video')) continue;
+      const img = [...card.querySelectorAll('img')].find((i) => isPinImage(i) && !linked.has(i));
+      if (!img || (closeup && closeup.m === img)) continue;
+      add(`img:${imageSource(img)}`, img.getBoundingClientRect());
+    }
+    return out;
+  }
+
+  function buildSelectUi() {
+    selLayer = document.createElement('div');
+    selLayer.className = 'pvd-sel-layer';
+    document.documentElement.appendChild(selLayer);
+
+    selBar = document.createElement('div');
+    selBar.className = 'pvd-sel-bar';
+    selBar.setAttribute('role', 'toolbar');
+    selBar.setAttribute('aria-label', 'Select pins to download as ZIP');
+    selBar.innerHTML = `
+      <span class="pvd-sel-bar__text" aria-live="polite"></span>
+      <button type="button" class="pvd-sel-bar__btn" data-act="all">Select all visible</button>
+      <button type="button" class="pvd-sel-bar__btn" data-act="none">Clear</button>
+      <button type="button" class="pvd-sel-bar__btn pvd-sel-bar__btn--primary" data-act="zip">${ICON_DOWNLOAD}<span>Download ZIP</span></button>
+      <button type="button" class="pvd-sel-bar__close" data-act="exit" title="Stop selecting (Esc)" aria-label="Stop selecting">${ICON_CLOSE}</button>`;
+    for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) selBar.addEventListener(type, (e) => e.stopPropagation());
+    selBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.act;
+      if (act === 'exit') exitSelect();
+      if (act === 'none') { selected.clear(); refreshMarks(); updateBar(); }
+      if (act === 'all') {
+        for (const id of visible.keys()) {
+          if (selected.size >= MAX_PINS) { toast(`You can select up to ${MAX_PINS} pins at a time.`, 'error'); break; }
+          selected.add(id);
+        }
+        refreshMarks();
+        updateBar();
+      }
+      if (act === 'zip') downloadZip();
+    });
+    document.documentElement.appendChild(selBar);
+    applyTheme();
+  }
+
+  function updateBar(status) {
+    if (!selBar) return;
+    const n = selected.size;
+    selBar.querySelector('.pvd-sel-bar__text').textContent = status ||
+      (n ? `${n} pin${n === 1 ? '' : 's'} selected` : 'Click pins to select them');
+    for (const b of selBar.querySelectorAll('button')) {
+      if (b.dataset.act === 'exit') b.disabled = false;
+      else if (b.dataset.act === 'zip' || b.dataset.act === 'none') b.disabled = zipping || n === 0;
+      else b.disabled = zipping;
+    }
+    selBar.querySelector('[data-act="zip"] span').textContent = zipping ? 'Working…' : 'Download ZIP';
+  }
+
+  function toggle(id) {
+    if (zipping) return;
+    if (selected.has(id)) selected.delete(id);
+    else if (selected.size >= MAX_PINS) return toast(`You can select up to ${MAX_PINS} pins at a time.`, 'error');
+    else selected.add(id);
+    refreshMarks();
+    updateBar();
+  }
+
+  function refreshMarks() {
+    for (const [id, el] of marks) {
+      const on = selected.has(id);
+      el.classList.toggle('pvd-sel-mark--on', on);
+      el.setAttribute('aria-pressed', String(on));
+    }
+  }
+
+  function layout() {
+    layoutQueued = false;
+    if (!selecting) return;
+    visible = findPins();
+    for (const [id, el] of marks) {
+      if (!visible.has(id)) { el.remove(); marks.delete(id); }
+    }
+    for (const [id, r] of visible) {
+      let el = marks.get(id);
+      if (!el) {
+        el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'pvd-sel-mark';
+        el.setAttribute('aria-label', 'Select this pin');
+        el.innerHTML = `<span class="pvd-sel-mark__check">${ICON_CHECK}</span>`;
+        el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggle(id); });
+        for (const type of ['pointerdown', 'mousedown', 'mouseup']) el.addEventListener(type, (e) => e.stopPropagation());
+        selLayer.appendChild(el);
+        marks.set(id, el);
+      }
+      el.style.transform = `translate(${Math.round(r.left)}px, ${Math.round(r.top)}px)`;
+      el.style.width = `${Math.round(r.width)}px`;
+      el.style.height = `${Math.round(r.height)}px`;
+    }
+    refreshMarks();
+  }
+
+  function queueLayout() {
+    if (!selecting || layoutQueued) return;
+    layoutQueued = true;
+    requestAnimationFrame(layout);
+  }
+
+  function enterSelect() {
+    if (selecting) return;
+    selecting = true;
+    hidePopup(true);
+    if (!selBar) buildSelectUi();
+    selLayer.hidden = false;
+    selBar.hidden = false;
+    selLayer.classList.add('pvd-sel-layer--on');
+    selBar.classList.add('pvd-sel-bar--show');
+    updateBar();
+    layout();
+    layoutTimer = setInterval(queueLayout, 700); // infinite scroll adds pins
+  }
+
+  function exitSelect() {
+    if (!selecting) return;
+    selecting = false;
+    clearInterval(layoutTimer);
+    selected.clear();
+    for (const el of marks.values()) el.remove();
+    marks.clear();
+    selLayer.classList.remove('pvd-sel-layer--on');
+    selBar.classList.remove('pvd-sel-bar--show');
+  }
+
+  let zipJob = null;
+  async function downloadZip() {
+    if (zipping || !selected.size) return;
+    zipping = true;
+    zipJob = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    updateBar('Preparing ZIP…');
+    const keys = [...selected];
+    const res = await send({
+      type: 'pvd:zip',
+      jobId: zipJob,
+      pinIds: keys.filter((k) => k.startsWith('pin:')).map((k) => k.slice(4)),
+      imageUrls: keys.filter((k) => k.startsWith('img:')).map((k) => k.slice(4))
+    });
+    zipping = false;
+    zipJob = null;
+    if (res.ok) {
+      const extra = res.skipped ? ` (${res.skipped} pin${res.skipped === 1 ? '' : 's'} had nothing to download)` : '';
+      toast(`ZIP with ${res.files} file${res.files === 1 ? '' : 's'} is downloading${extra}`, 'success');
+      exitSelect();
+    } else {
+      updateBar();
+      toast(res.error || 'Could not create the ZIP file.', 'error');
+    }
+  }
+
+  addEventListener('scroll', queueLayout, { passive: true, capture: true });
+  addEventListener('resize', queueLayout, { passive: true });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && selecting && !zipping) exitSelect();
+  });
+
   // ------------------------------------------------------------ messages from popup / background
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (sender.id !== chrome.runtime.id || !msg) return false;
     if (msg.type === 'pvd:fetchPin') {
-      R.fetchPinVideos(msg.pinId, location.origin)
+      R.fetchPinMedia(msg.pinId, location.origin)
         .then((data) => sendResponse({ ok: true, data }))
         .catch((e) => sendResponse({ ok: false, error: e.message }));
       return true;
     }
     if (msg.type === 'pvd:toast') {
       toast(msg.text, msg.kind);
+    }
+    if (msg.type === 'pvd:selectMode') {
+      if (msg.on === false) exitSelect();
+      else enterSelect();
+      sendResponse({ ok: true });
+    }
+    if (msg.type === 'pvd:zipStatus' && zipping && msg.jobId === zipJob) {
+      updateBar(msg.text);
     }
     return false;
   });

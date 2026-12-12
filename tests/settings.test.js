@@ -18,7 +18,7 @@ test('sanitizeFolder keeps folders inside Downloads', () => {
 });
 
 test('normalize fills defaults and migrates v1.0 settings', () => {
-  assert.deepEqual(S.normalize({}), { folder: 'Pinterest', saveAs: false, theme: 'system', hoverPopup: true, keepHistory: true });
+  assert.deepEqual(S.normalize({}), { folder: 'Pinterest', saveAs: false, theme: 'system', hoverPopup: true, hoverPhotos: false, keepHistory: true });
   assert.equal(S.normalize({ subfolder: false }).folder, '');
   assert.equal(S.normalize({ subfolder: true }).folder, 'Pinterest');
   assert.equal(S.normalize({ subfolder: false, folder: 'X' }).folder, 'X');
@@ -37,4 +37,10 @@ test('formatting helpers', () => {
   assert.equal(S.timeAgo(now - 5 * 60_000, now), '5 min ago');
   assert.equal(S.timeAgo(now - 3 * 3600_000, now), '3 h ago');
   assert.equal(S.timeAgo(now - 86400_000, now), 'yesterday');
+});
+
+test('photo hover is off unless turned on', () => {
+  assert.strictEqual(S.normalize({}).hoverPhotos, false);
+  assert.strictEqual(S.normalize({ hoverPhotos: true }).hoverPhotos, true);
+  assert.strictEqual(S.normalize({ hoverPhotos: 'yes' }).hoverPhotos, false);
 });

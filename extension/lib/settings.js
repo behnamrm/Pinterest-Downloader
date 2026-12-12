@@ -10,6 +10,7 @@
     saveAs: false,           // ask where to save each file
     theme: 'system',         // 'system' | 'light' | 'dark'
     hoverPopup: true,        // show the download popup when hovering a video
+    hoverPhotos: false,      // show the download popup when hovering a photo (opt-in)
     keepHistory: true        // remember recent downloads in the popup
   });
   const RECENT_KEY = 'recentDownloads';
@@ -40,6 +41,7 @@
     if (!['system', 'light', 'dark'].includes(s.theme)) s.theme = 'system';
     s.saveAs = !!s.saveAs;
     s.hoverPopup = s.hoverPopup !== false;
+    s.hoverPhotos = s.hoverPhotos === true;
     s.keepHistory = s.keepHistory !== false;
     return s;
   }

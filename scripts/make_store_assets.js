@@ -84,6 +84,27 @@ function hoverBar(theme, clip, compact) {
 }
 
 // Mouse pointer resting on the hovered video.
+const CHECK_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+
+// A pin card in select mode, using the extension's real selection CSS.
+function selectCard(w, h, clip, on) {
+  return `<div style="position:relative;width:${w}px;height:${h}px;border-radius:16px;overflow:hidden;
+      background:#ddd url('${clip.src}') center/cover no-repeat;box-shadow:0 14px 34px rgba(60,0,10,.16)">
+    <span class="pvd-sel-layer" data-theme="light" style="display:block;position:absolute;inset:0">
+      <button type="button" class="pvd-sel-mark ${on ? 'pvd-sel-mark--on' : ''}" style="position:absolute;inset:0;width:100%;height:100%">
+        <span class="pvd-sel-mark__check">${CHECK_SVG}</span></button></span>
+  </div>`;
+}
+
+function selectBar(n) {
+  return `<div class="pvd-sel-bar pvd-sel-bar--show" data-theme="light" style="position:absolute;left:auto;right:60px;bottom:56px;transform:none">
+    <span class="pvd-sel-bar__text">${n} pins selected</span>
+    <button type="button" class="pvd-sel-bar__btn">Select all visible</button>
+    <button type="button" class="pvd-sel-bar__btn">Clear</button>
+    <button type="button" class="pvd-sel-bar__btn pvd-sel-bar__btn--primary">${DL_SVG}<span>Download ZIP</span></button>
+    <button type="button" class="pvd-sel-bar__close">${X_SVG}</button></div>`;
+}
+
 const CURSOR = `<svg viewBox="0 0 24 24" width="28" height="28" style="position:absolute;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))"><path d="M4 2l16 11.5-7 1 4 7.5-3 1.5-4-7.5-6 5z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 
 function shell(width, height, inner, dark) {
@@ -110,7 +131,7 @@ function headline(title, sub, dark) {
   const extId = sw.url().split('/')[2];
   await sw.evaluate((recent) => chrome.storage.local.set({ recentDownloads: recent }), RECENT);
 
-  async function shoot(url, w, h, theme, file, full) {
+  async function shoot(url, w, h, theme, file, full, scrollSel) {
     await sw.evaluate((t) => chrome.storage.sync.set({ theme: t }), theme);
     const p = await ctx.newPage();
     await p.setViewportSize({ width: w, height: h });
@@ -132,6 +153,7 @@ function headline(title, sub, dark) {
       await new Promise((r) => { v.addEventListener('seeked', r, { once: true }); v.currentTime = 6; setTimeout(r, 3000); });
       await new Promise((r) => setTimeout(r, 600));
     });
+    if (scrollSel) await p.evaluate((sel) => { document.querySelector(sel).scrollIntoView({ block: 'start' }); window.scrollBy(0, -12); }, scrollSel);
     const png = path.join(userDir, file);
     await p.screenshot({ path: png, fullPage: !!full });
     await p.close();
@@ -140,7 +162,7 @@ function headline(title, sub, dark) {
 
   const popupLight = await shoot(`chrome-extension://${extId}/popup/popup.html`, 380, 600, 'light', 'popup-light.png');
   const popupDark = await shoot(`chrome-extension://${extId}/popup/popup.html`, 380, 600, 'dark', 'popup-dark.png');
-  const optionsLight = await shoot(`chrome-extension://${extId}/options/options.html`, 660, 680, 'light', 'options-light.png');
+  const optionsLight = await shoot(`chrome-extension://${extId}/options/options.html`, 660, 680, 'light', 'options-light.png', false, 'section[aria-labelledby="h-downloads"]');
 
   const page = await ctx.newPage();
   async function render(file, w, h, html) {
@@ -156,7 +178,7 @@ function headline(title, sub, dark) {
 
   await render('screenshot-1-hover.png', 1280, 800, shell(1280, 800, `
     <div style="position:absolute;left:80px;top:180px;width:440px">
-      ${headline('Hover a video. Click download.', 'A small download bar appears on every Pinterest video you point at, with quality, size and length. One click saves the MP4.')}
+      ${headline('Hover a video. Click download.', 'A small download bar appears on every Pinterest video you point at, with quality, size and length. One click saves the MP4. Turn it on for photos too.')}
     </div>
     <div style="position:absolute;left:560px;top:36px;display:grid;grid-template-columns:360px 250px;gap:22px;align-items:start">
       ${col([[360, 560, CLIP.coffee, hoverBar('light', CLIP.coffee) + `<div style="position:absolute;left:150px;top:300px">${CURSOR}</div>`, true], [360, 300, CLIP.waterfall]])}
@@ -165,20 +187,31 @@ function headline(title, sub, dark) {
 
   await render('screenshot-2-preview.png', 1280, 800, shell(1280, 800, `
     <div style="position:absolute;left:80px;top:200px;width:520px">
-      ${headline('Paste a link, preview, save', 'Paste any pinterest.com/pin/… or pin.it/… link into the toolbar popup. Watch the video first, then download it as MP4.')}
+      ${headline('Paste a link, preview, save', 'Paste any pinterest.com/pin/… or pin.it/… link into the toolbar popup. Watch the video or view the photo first, then save it.')}
     </div>
     ${frame(popupLight, 400, (800 - 632) / 2, 760)}`));
 
-  await render('screenshot-3-dark.png', 1280, 800, shell(1280, 800, `
+  await render('screenshot-3-zip.png', 1280, 800, shell(1280, 800, `
+    <div style="position:absolute;left:80px;top:190px;width:420px">
+      ${headline('Select pins, get one ZIP', 'Pick up to 50 pins on any Pinterest page and save all their videos and photos in a single ZIP file.')}
+    </div>
+    <div style="position:absolute;left:560px;top:40px;display:grid;grid-template-columns:repeat(3,210px);gap:16px;align-items:start">
+      <div style="display:grid;gap:16px">${selectCard(210, 300, CLIP.coffee, true)}${selectCard(210, 280, CLIP.beach, false)}</div>
+      <div style="display:grid;gap:16px;margin-top:40px">${selectCard(210, 260, CLIP.flowers, true)}${selectCard(210, 320, CLIP.skincare, true)}</div>
+      <div style="display:grid;gap:16px;margin-top:-20px">${selectCard(210, 330, CLIP.pie, true)}${selectCard(210, 250, CLIP.waterfall, false)}</div>
+    </div>
+    ${selectBar(4)}`));
+
+  await render('screenshot-4-dark.png', 1280, 800, shell(1280, 800, `
     <div style="position:absolute;left:80px;top:200px;width:430px">
       ${headline('Light and dark mode', 'Follows your system, or pick a theme yourself. Your recent downloads are always one click away.', true)}
     </div>
     ${frame(popupDark, 360, 100, 540)}
     <div style="position:absolute;left:940px;top:130px">${videoCard(280, 500, CLIP.gift, hoverBar('dark', CLIP.gift, true), true, true)}${pinCaption(CLIP.gift, true)}</div>`, true));
 
-  await render('screenshot-4-settings.png', 1280, 800, shell(1280, 800, `
+  await render('screenshot-5-settings.png', 1280, 800, shell(1280, 800, `
     <div style="position:absolute;left:80px;top:200px;width:430px">
-      ${headline('Your folder, your rules', 'Choose the download folder, ask where to save each file, turn the hover button on or off, and manage your recent list.')}
+      ${headline('Your folder, your rules', 'Choose the download folder, ask where to save each file, turn the hover buttons for videos and photos on or off, and manage your recent list.')}
     </div>
     ${frame(optionsLight, 660, 60, 560)}`));
 
@@ -191,7 +224,7 @@ function headline(title, sub, dark) {
 
   await render('promo-marquee-1400x560.png', 1400, 560, shell(1400, 560, `
     <div style="position:absolute;left:100px;top:120px;width:600px">
-      ${headline('Pinterest videos, saved as MP4', 'Hover to download, preview pasted links, light and dark mode.')}
+      ${headline('Pinterest videos and photos, saved', 'MP4 videos, full-size photos, and many pins at once as one ZIP.')}
     </div>
     <div style="position:absolute;left:790px;top:50px;display:flex;align-items:flex-start;gap:22px">
       ${videoCard(260, 440, CLIP.pie, hoverBar('light', CLIP.pie, true), true)}<div style="margin-top:70px">${videoCard(240, 360, CLIP.flowers)}</div>

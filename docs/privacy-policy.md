@@ -6,7 +6,7 @@ title: MP4 Video Downloader for Pinterest – Privacy Policy
 
 _Last updated: December 12, 2026_
 
-MP4 Video Downloader for Pinterest ("the extension") is a Chrome extension that downloads videos from Pinterest pins as MP4 files.
+MP4 Video Downloader for Pinterest ("the extension") is a Chrome extension that downloads videos (as MP4 files) and photos from Pinterest pins, one at a time or several together as a ZIP file.
 
 ## Summary
 
@@ -17,10 +17,11 @@ MP4 Video Downloader for Pinterest ("the extension") is a Chrome extension that 
 | What | Why | Where it goes |
 |---|---|---|
 | The address of the Pinterest page or pin link you choose to download | To find the pin's ID | Stays in your browser |
-| Public pin information from `pinterest.com` (title, thumbnail, video links) | To find the MP4 file for the pin | Requested directly from Pinterest; stays in your browser |
-| The video file from `pinimg.com` | To save it to your computer | Saved by Chrome to your Downloads folder |
-| Your settings (download folder, "Ask where to save", theme, hover button on/off, "Remember recent downloads") | To remember your preferences | Stored with `chrome.storage.sync` in your own Google account's Chrome sync data |
-| Your recent downloads list (pin title, thumbnail link, pin link, video link, size, time) | To show the "Recent downloads" list in the popup | Stored with `chrome.storage.local`, only on this computer. You can turn it off or clear it in Settings |
+| Public pin information from `pinterest.com` (title, thumbnail, video and photo links) | To find the video or photo files for the pin | Requested directly from Pinterest; stays in your browser |
+| The video or photo files from `pinimg.com` | To save them to your computer | Saved by Chrome to your Downloads folder |
+| The files of pins you select for a ZIP | To pack them into one ZIP file | Packed inside your browser (in an offscreen extension page), then saved by Chrome to your Downloads folder |
+| Your settings (download folder, "Ask where to save", theme, hover buttons for videos and photos on/off, "Remember recent downloads") | To remember your preferences | Stored with `chrome.storage.sync` in your own Google account's Chrome sync data |
+| Your recent downloads list (pin title, thumbnail link, pin link, video or photo link, size, time) | To show the "Recent downloads" list in the popup | Stored with `chrome.storage.local`, only on this computer. You can turn it off or clear it in Settings |
 
 When the extension asks Pinterest for pin information, your browser sends that request to Pinterest the same way Pinterest's own website does, including your normal Pinterest cookies if you are logged in. Pinterest's own [privacy policy](https://policy.pinterest.com/privacy-policy) covers those requests. The extension never reads, stores or sends your cookies or login details anywhere.
 
@@ -33,10 +34,11 @@ When the extension asks Pinterest for pin information, your browser sends that r
 
 ## Permissions
 
-- **downloads** – to save the MP4 file to your computer.
+- **downloads** – to save the video, photo or ZIP file to your computer.
 - **storage** – to remember your settings and your recent-downloads list.
-- **contextMenus** – to add "Download Pinterest video (MP4)" to the right-click menu.
-- **Access to pinterest.com, pin.it and pinimg.com** – to read pin information, expand pin.it short links and fetch the video file.
+- **contextMenus** – to add the extension's items to the right-click menu on Pinterest.
+- **offscreen** – to build ZIP files inside your browser when you download several pins at once.
+- **Access to pinterest.com, pin.it and pinimg.com** – to read pin information, expand pin.it short links and fetch the video and photo files.
 
 ## Children
 

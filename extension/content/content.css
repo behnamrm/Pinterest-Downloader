@@ -1,5 +1,5 @@
-/* Hover popup + toast. Everything is scoped to .pvd-* and reset with `all: initial`. */
-.pvd-pop, .pvd-toast {
+/* Hover popup, toast and the select-pins mode. Everything is scoped to .pvd-* and reset with `all: initial`. */
+.pvd-pop, .pvd-toast, .pvd-sel-layer, .pvd-sel-bar {
   --pvd-red: #e60023;
   --pvd-red-hover: #ad081b;
   --pvd-bg: #ffffff;
@@ -9,7 +9,8 @@
   --pvd-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
   --pvd-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
-.pvd-pop[data-theme="dark"], .pvd-toast[data-theme="dark"] {
+.pvd-pop[data-theme="dark"], .pvd-toast[data-theme="dark"],
+.pvd-sel-layer[data-theme="dark"], .pvd-sel-bar[data-theme="dark"] {
   --pvd-red: #e60023;
   --pvd-red-hover: #ff1f45;
   --pvd-bg: #1f1f1f;
@@ -130,3 +131,112 @@
 .pvd-toast--show { opacity: 1; transform: translate(-50%, 0); }
 .pvd-toast[data-kind="success"] { background: #0a7d3b; color: #ffffff; }
 .pvd-toast[data-kind="error"] { background: var(--pvd-red); color: #ffffff; }
+
+/* ---------------------------------------------------------------- select pins → ZIP */
+.pvd-sel-layer {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  z-index: 2147482990;
+  pointer-events: none;
+  display: none;
+}
+.pvd-sel-layer--on { display: block; }
+
+.pvd-sel-mark {
+  all: initial;
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 3px solid transparent;
+  background: rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.pvd-sel-mark:hover { background: rgba(0, 0, 0, 0.18); }
+.pvd-sel-mark:focus-visible { outline: 3px solid var(--pvd-red); outline-offset: 2px; }
+.pvd-sel-mark--on { border-color: var(--pvd-red); background: rgba(230, 0, 35, 0.1); }
+.pvd-sel-mark--on:hover { background: rgba(230, 0, 35, 0.18); }
+
+.pvd-sel-mark__check {
+  all: initial;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: rgba(0, 0, 0, 0.35);
+  color: transparent;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.pvd-sel-mark--on .pvd-sel-mark__check { background: var(--pvd-red); border-color: var(--pvd-red); color: #ffffff; }
+.pvd-sel-mark__check svg { display: block; }
+
+.pvd-sel-bar {
+  all: initial;
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 2147483000;
+  box-sizing: border-box;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--pvd-border);
+  background: var(--pvd-bg);
+  color: var(--pvd-text);
+  box-shadow: var(--pvd-shadow);
+  font: 500 14px/1.2 var(--pvd-font);
+  transform: translateX(-50%);
+}
+.pvd-sel-bar--show { display: flex; }
+.pvd-sel-bar__text {
+  all: initial;
+  color: var(--pvd-text);
+  font: 700 14px/1.2 var(--pvd-font);
+  white-space: nowrap;
+  margin-right: 6px;
+  min-width: 150px;
+}
+.pvd-sel-bar__btn {
+  all: initial;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--pvd-border);
+  color: var(--pvd-text);
+  font: 600 13px/1 var(--pvd-font);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pvd-sel-bar__btn:hover { filter: brightness(0.95); }
+.pvd-sel-bar__btn--primary { background: var(--pvd-red); color: #ffffff; font-weight: 700; }
+.pvd-sel-bar__btn--primary:hover { background: var(--pvd-red-hover); filter: none; }
+.pvd-sel-bar__btn:disabled { opacity: 0.5; cursor: default; }
+.pvd-sel-bar__btn:focus-visible, .pvd-sel-bar__close:focus-visible { outline: 2px solid var(--pvd-red); outline-offset: 2px; }
+.pvd-sel-bar__close {
+  all: initial;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--pvd-muted);
+  cursor: pointer;
+}
+.pvd-sel-bar__close:hover { background: var(--pvd-border); color: var(--pvd-text); }

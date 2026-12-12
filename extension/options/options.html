@@ -38,7 +38,7 @@
 
       <div class="setting setting--stack">
         <div class="setting__text">
-          <label class="setting__label" for="folder">Save videos in this folder</label>
+          <label class="setting__label" for="folder">Save downloads in this folder</label>
           <div class="setting__help">A folder inside your Downloads folder. Leave empty to save directly in Downloads. Use “/” for sub-folders, e.g. <code>Videos/Pinterest</code>.</div>
         </div>
         <div class="folder">
@@ -68,6 +68,24 @@
         </div>
         <label class="switch"><input id="hoverPopup" type="checkbox"><span></span></label>
       </div>
+
+      <div class="setting">
+        <div class="setting__text">
+          <label class="setting__label" for="hoverPhotos">Show download button when hovering a photo</label>
+          <div class="setting__help">Off by default. When on, a “Download photo” bar appears on Pinterest photos and saves them in full size. You can always right-click a photo instead.</div>
+        </div>
+        <label class="switch"><input id="hoverPhotos" type="checkbox"><span></span></label>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-zip">
+      <h2 id="h-zip">Download many pins as ZIP</h2>
+      <div class="setting">
+        <div class="setting__text">
+          <div class="setting__label">How it works</div>
+          <div class="setting__help">On any Pinterest page, open the extension and choose “Select pins”, or right-click and pick “Select pins to download as ZIP”. Click the pins you want (up to 50), then “Download ZIP”. Each pin’s video is saved, or its photos when it has no video.</div>
+        </div>
+      </div>
     </section>
 
     <section class="panel" aria-labelledby="h-history">
@@ -88,7 +106,7 @@
       </div>
     </section>
 
-    <p class="foot">Not affiliated with Pinterest, Inc. Download only videos you own or have permission to save.</p>
+    <p class="foot">Not affiliated with Pinterest, Inc. Download only videos and photos you own or have permission to save.</p>
   </div>
 
   <script src="../lib/settings.js"></script>

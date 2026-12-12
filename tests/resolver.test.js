@@ -106,3 +106,50 @@ test('pickTitle falls back sensibly', () => {
   assert.equal(R.pickTitle({ title: '', grid_title: 'Grid' }, '1'), 'Grid');
   assert.equal(R.pickTitle({}, '99'), 'pinterest-99');
 });
+
+// ---------------------------------------------------------------- photos
+
+const H1 = '0123456789abcdef0123456789abcdef';
+const H2 = 'fedcba9876543210fedcba9876543210';
+const H3 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const sizes = (h, ext = 'jpg', w = 1000, hgt = 1500) => ({
+  '236x': { url: `https://i.pinimg.com/236x/01/23/45/${h}.jpg`, width: 236, height: 354 },
+  '736x': { url: `https://i.pinimg.com/736x/01/23/45/${h}.jpg`, width: 736, height: 1104 },
+  orig: { url: `https://i.pinimg.com/originals/01/23/45/${h}.${ext}`, width: w, height: hgt }
+});
+
+test('collectImages returns the original-size main photo', () => {
+  const imgs = R.collectImages({ id: '1', images: sizes(H1, 'png') });
+  assert.deepStrictEqual(imgs, [{ url: `https://i.pinimg.com/originals/01/23/45/${H1}.png`, width: 1000, height: 1500 }]);
+});
+
+test('collectImages returns every carousel slide, in order, without duplicates', () => {
+  const pin = {
+    images: sizes(H1),
+    carousel_data: { carousel_slots: [{ images: sizes(H1) }, { images: sizes(H2) }, { images: sizes(H3, 'webp') }] },
+    pinner: { images: sizes('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb') }
+  };
+  const imgs = R.collectImages(pin);
+  assert.deepStrictEqual(imgs.map((i) => R.videoHash(i.url)), [H1, H2, H3]);
+  assert.ok(imgs[2].url.endsWith('.webp'));
+});
+
+test('collectImages reads idea-pin image pages', () => {
+  const pin = {
+    images: sizes(H3),
+    story_pin_data: { pages: [
+      { blocks: [{ block_type: 2, image: { images: { originals: { url: `https://i.pinimg.com/originals/01/23/45/${H1}.jpg`, width: 900, height: 1600 }, '736x': { url: `https://i.pinimg.com/736x/01/23/45/${H1}.jpg`, width: 736, height: 1308 } } } }] },
+      { blocks: [{ block_type: 2, image: { images: { originals: { url: `https://i.pinimg.com/originals/01/23/45/${H2}.jpg`, width: 900, height: 1600 } } } }] }
+    ] }
+  };
+  assert.deepStrictEqual(R.collectImages(pin).map((i) => R.videoHash(i.url)), [H1, H2]);
+});
+
+test('photo URL helpers', () => {
+  assert.strictEqual(R.originalImageUrl(`https://i.pinimg.com/236x/01/23/45/${H1}.jpg`), `https://i.pinimg.com/originals/01/23/45/${H1}.jpg`);
+  assert.strictEqual(R.imageExt('https://i.pinimg.com/x/a.JPEG'), 'jpg');
+  assert.strictEqual(R.imageExt('https://i.pinimg.com/x/a.webp'), 'webp');
+  assert.strictEqual(R.largestFromSrcset(`https://i.pinimg.com/236x/a.jpg 1x, https://i.pinimg.com/originals/a.webp 4x, https://i.pinimg.com/736x/a.jpg 3x`), 'https://i.pinimg.com/originals/a.webp');
+  assert.ok(!R.isImageUrl('https://evil.example.com/a.jpg'));
+  assert.deepStrictEqual(R.imagesFromHtml(`<meta property="og:image" content="https://i.pinimg.com/736x/01/23/45/${H1}.jpg">`).length, 1);
+});
