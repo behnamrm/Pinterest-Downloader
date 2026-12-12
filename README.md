@@ -58,10 +58,17 @@ tests/                unit tests (node --test)
 ```bash
 npm test                 # unit tests (Node 18+)
 ./scripts/package.sh     # build dist/pinterest-mp4-downloader-<version>.zip
-python3 scripts/make_icons.py extension/icons   # regenerate icons (Pillow)
+python3 scripts/make_icons.py                   # regenerate the watercolor icons (Pillow + NumPy)
+scripts/fetch_stock.sh                          # download the free stock clips used in store images
 node scripts/make_store_assets.js               # regenerate store images (Playwright)
 ```
 
 ## Disclaimer
 
 This extension is not affiliated with, endorsed or sponsored by Pinterest, Inc. Download only videos you own or have permission to save.
+
+## Image credits
+
+The videos shown in the store screenshots are free stock footage from
+[Mixkit](https://mixkit.co) under the Mixkit Stock Video Free License. They are
+downloaded by `scripts/fetch_stock.sh` and are not included in this repository.
