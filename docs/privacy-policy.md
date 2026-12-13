@@ -1,12 +1,12 @@
 ---
-title: MP4 Video Downloader for Pinterest – Privacy Policy
+title: Downloader for Pinterest (Videos, Photos & Pins) – Privacy Policy
 ---
 
-# MP4 Video Downloader for Pinterest – Privacy Policy
+# Downloader for Pinterest (Videos, Photos & Pins) – Privacy Policy
 
-_Last updated: December 12, 2026_
+_Last updated: December 13, 2026_
 
-MP4 Video Downloader for Pinterest ("the extension") is a Chrome extension that downloads videos (as MP4 files) and photos from Pinterest pins, one at a time or several together as a ZIP file.
+Downloader for Pinterest (Videos, Photos & Pins) ("the extension") is a Chrome extension that downloads videos (as MP4 files) and photos from Pinterest pins, one at a time or several together as a ZIP file.
 
 ## Summary
 

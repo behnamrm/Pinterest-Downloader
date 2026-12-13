@@ -1,4 +1,4 @@
-# MP4 Video Downloader for Pinterest
+# Downloader for Pinterest (Videos, Photos & Pins)
 
 A Chrome extension (Manifest V3) that downloads Pinterest videos as **MP4** files and photos in full size, one at a time or many pins together as a **ZIP**.
 

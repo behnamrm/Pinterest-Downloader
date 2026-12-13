@@ -8,7 +8,7 @@ Everything below goes into the Chrome Web Store Developer Dashboard. Field names
 
 **Name** (comes from manifest.json):
 ```
-MP4 Video Downloader for Pinterest
+Downloader for Pinterest (Videos, Photos & Pins)
 ```
 
 **Summary / short description** (comes from manifest.json, max 132 chars):
@@ -18,7 +18,7 @@ Download Pinterest videos as MP4 and photos in full size. Select many pins as on
 
 **Description:**
 ```
-MP4 Video Downloader for Pinterest saves Pinterest videos as standard MP4 files and photos in their original size. Select many pins at once and get them all in one ZIP file.
+Downloader for Pinterest saves Pinterest videos as standard MP4 files and photos in their original size. Select many pins at once and get them all in one ZIP file.
 
 HOW IT WORKS
 • Point at any video on Pinterest: a small "Download video" bar appears with its quality, size and length. One click saves the MP4.

@@ -115,7 +115,7 @@ function shell(width, height, inner, dark) {
 
 function headline(title, sub, dark) {
   return `<div style="display:flex;align-items:center;gap:14px;margin-bottom:26px">
-      <img src="${ICON}" width="56" height="56"><div style="font:700 24px/1.15 ${FONT}">MP4 Video Downloader<div style="font:500 16px ${FONT};color:${dark ? '#b3b3b3' : '#5f5f5f'}">for Pinterest</div></div></div>
+      <img src="${ICON}" width="56" height="56"><div style="font:700 24px/1.15 ${FONT}">Downloader for Pinterest<div style="font:500 16px ${FONT};color:${dark ? '#b3b3b3' : '#5f5f5f'}">Videos, Photos &amp; Pins</div></div></div>
     <h1 style="margin:0 0 16px;font:800 46px/1.12 ${FONT};letter-spacing:-.02em">${title}</h1>
     <p style="margin:0;font:400 21px/1.5 ${FONT};color:${dark ? '#c9c9c9' : '#4a4a4a'}">${sub}</p>`;
 }
@@ -218,8 +218,8 @@ function headline(title, sub, dark) {
   await render('promo-small-440x280.png', 440, 280, shell(440, 280, `
     <div style="position:absolute;inset:0;display:flex;align-items:center;gap:20px;padding:0 30px">
       <img src="${ICON}" width="100" height="100">
-      <div><div style="font:800 30px/1.08 ${FONT};letter-spacing:-.02em">MP4 Video<br>Downloader</div>
-      <div style="font:500 17px/1.35 ${FONT};color:#5f5f5f;margin-top:8px">for Pinterest</div></div>
+      <div><div style="font:800 30px/1.08 ${FONT};letter-spacing:-.02em">Downloader<br>for Pinterest</div>
+      <div style="font:500 17px/1.35 ${FONT};color:#5f5f5f;margin-top:8px">Videos, Photos &amp; Pins</div></div>
     </div>`));
 
   await render('promo-marquee-1400x560.png', 1400, 560, shell(1400, 560, `
