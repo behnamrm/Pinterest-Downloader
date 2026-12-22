@@ -20,6 +20,22 @@ Download Pinterest videos as MP4 and photos in full size. Select many pins as on
 ```
 Downloader for Pinterest saves Pinterest videos as standard MP4 files and photos in their original size. Select many pins at once and get them all in one ZIP file.
 
+WHAT'S NEW IN 1.2.1
+Bug fixes:
+• The download button now stays on the right video when you scroll. Before, it could stay on the video you pointed at before scrolling, or drift away from the video on pin pages and in the recommended videos below a pin.
+• The download button no longer covers Pinterest's search bar. When a video scrolls up under the bar, the button moves down with the part of the video you can still see, and it hides when too little of the video is left.
+• The "Download started" message and the pin selection mode also stay in place while you scroll.
+
+The redesigned extension (since version 1.1) also brings:
+• Hover download button: point at any video to see its quality, size and length, then download it in one click.
+• Pin downloader: paste a pin link into the toolbar popup and preview the video or photo before you download it.
+• Select pins: tick up to 50 pins on a page and download them all as one ZIP file.
+• Full-size photo downloads, including carousels and idea pins.
+• Recent downloads: open the folder, download again, or remove items from the list.
+• Night mode: light, dark, or follow your system.
+• Settings: choose your download folder, ask where to save each file, turn the hover buttons for videos and photos on or off, and choose whether to remember recent downloads.
+• A new look with a fresh icon.
+
 HOW IT WORKS
 • Point at any video on Pinterest: a small "Download video" bar appears with its quality, size and length. One click saves the MP4.
 • Photos: right-click a photo and choose "Download this photo (full size)", or turn on the photo hover button in Settings.
