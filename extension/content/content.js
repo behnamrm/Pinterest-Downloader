@@ -168,13 +168,52 @@
     applyTheme();
   }
 
+  // Pinterest's search bar (and any other fixed or sticky bar) sits over the page. Find where it
+  // ends above a media element, so the popup stays in the part of the video you can actually see.
+  const pinnedCache = new WeakMap(); // element -> its nearest fixed/sticky ancestor, or null
+  function pinnedAncestor(el) {
+    if (pinnedCache.has(el)) return pinnedCache.get(el);
+    let found = null;
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      const pos = getComputedStyle(e).position;
+      if (pos === 'fixed' || pos === 'sticky') { found = e; break; }
+    }
+    pinnedCache.set(el, found);
+    return found;
+  }
+
+  function isOurs(el) {
+    return el.tagName === 'PVD-UI' || !!el.closest('pvd-ui');
+  }
+
+  /** True when a fixed or sticky bar that is not part of `media` covers the point (x, y). */
+  function coveredAt(media, x, y) {
+    const top = document.elementsFromPoint(x, y).find((e) => !isOurs(e));
+    if (!top || top === media || media.contains(top)) return false;
+    const bar = pinnedAncestor(top);
+    return !!bar && !bar.contains(media);
+  }
+
+  /** The visible vertical span of `media`: below any bar covering its top, inside the viewport. */
+  function visibleSpan(media, r) {
+    const x = Math.min(Math.max(r.right - 40, r.left + 1), innerWidth - 1);
+    let top = Math.max(r.top, 0);
+    const limit = Math.min(r.bottom, innerHeight / 2);
+    while (top < limit && coveredAt(media, x, top + 1)) top += 4;
+    return { top, bottom: Math.min(r.bottom, innerHeight) };
+  }
+
   function positionPopup() {
     if (!popup || !activeVideo) return;
     const r = activeVideo.getBoundingClientRect();
     if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) return hidePopup(true);
     popup.classList.toggle('pvd-pop--compact', r.width < 340);
     const w = popup.offsetWidth;
-    const top = Math.max(8, Math.min(r.top + 10, innerHeight - popup.offsetHeight - 8));
+    const h = popup.offsetHeight;
+    const span = visibleSpan(activeVideo, r);
+    // Too little of the video is showing to hold the button: hide it until more scrolls into view.
+    popup.classList.toggle('pvd-pop--clipped', span.bottom - span.top < h + 20);
+    const top = Math.min(span.top + 10, span.bottom - h - 10);
     const left = Math.max(8, Math.min(r.right - w - 10, innerWidth - w - 8));
     popup.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   }
@@ -339,13 +378,14 @@
   function updateHover(x, y, fromScroll) {
     if (selecting || (!settings.hoverPopup && !settings.hoverPhotos)) return;
     if (popup && popup.contains(document.elementFromPoint(x, y))) { clearTimeout(hideTimer); return; }
-    const video = settings.hoverPopup ? videoAt(x, y) : null;
+    let video = settings.hoverPopup ? videoAt(x, y) : null;
+    if (video && coveredAt(video, x, y)) video = null; // pointer is on the search bar, not the video
     if (video) {
       const pinId = !dismissed.has(video) ? pinIdForVideo(video) : null;
       if (pinId) return showPopup(video, pinId, 'video');
     } else if (settings.hoverPhotos) {
       const img = imageAt(x, y);
-      if (img && !dismissed.has(img)) return showPopup(img, pinIdForImage(img), 'image', imageSource(img));
+      if (img && !dismissed.has(img) && !coveredAt(img, x, y)) return showPopup(img, pinIdForImage(img), 'image', imageSource(img));
     }
     if (popup && popup.classList.contains('pvd-pop--show')) hidePopup(fromScroll);
   }

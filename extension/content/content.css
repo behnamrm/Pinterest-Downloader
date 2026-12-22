@@ -44,6 +44,7 @@
   transition: opacity 0.14s ease, visibility 0.14s ease;
 }
 .pvd-pop--show { opacity: 1; visibility: visible; pointer-events: auto; }
+.pvd-pop--show.pvd-pop--clipped { opacity: 0; visibility: hidden; pointer-events: none; }
 /* Narrow feed videos: keep only the button (and clip picker). */
 .pvd-pop--compact { gap: 4px; padding: 4px; }
 .pvd-pop--compact .pvd-pop__meta, .pvd-pop--compact .pvd-pop__close { display: none; }
