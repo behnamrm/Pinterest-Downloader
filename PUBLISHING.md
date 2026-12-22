@@ -36,7 +36,7 @@ The Web Store requires a public privacy policy URL. The policy is already writte
 
 ## 4. Build the upload ZIP
 
-The ready-made file is [`dist/pinterest-mp4-downloader-1.2.0.zip`](dist/). To rebuild it after changes:
+The ready-made file is [`dist/pinterest-mp4-downloader-1.2.1.zip`](dist/). To rebuild it after changes:
 
 ```bash
 ./scripts/package.sh
@@ -44,7 +44,7 @@ The ready-made file is [`dist/pinterest-mp4-downloader-1.2.0.zip`](dist/). To re
 
 ## 5. Upload and fill in the listing
 
-1. In the Developer Dashboard click **+ New item** and upload `dist/pinterest-mp4-downloader-1.2.0.zip`.
+1. In the Developer Dashboard click **+ New item** and upload `dist/pinterest-mp4-downloader-1.2.1.zip`.
 2. **Store listing** tab: paste the description, choose the category, upload the icon, the 5 screenshots and the promo tiles (see `store/listing.md`).
 3. **Privacy practices** tab: paste the single-purpose text and each permission justification, answer **No** to remote code, tick no data types, tick the three certifications, and paste the privacy policy URL.
 4. **Distribution** tab: Public, all regions, free.

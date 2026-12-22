@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Downloader for Pinterest (Videos, Photos & Pins)",
   "short_name": "Downloader",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Download Pinterest videos as MP4 and photos in full size. Select many pins as one ZIP. Hover to download, link preview, dark mode.",
   "minimum_chrome_version": "110",
   "icons": {
