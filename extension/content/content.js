@@ -97,17 +97,29 @@
     return results.get(pinId);
   }
 
+  // ------------------------------------------------------------ page-level UI
+
+  /**
+   * A top-level box for our UI, appended to <html>. Not a <div>: Pinterest's own CSS has
+   * `body ~ div:not(#gdx-bubble-host) { position: absolute !important }`, which turned our fixed
+   * popup, toast and selection layer into absolute ones, so they drifted by the scroll distance.
+   */
+  function uiBox(className) {
+    const el = document.createElement('pvd-ui');
+    el.className = className;
+    document.documentElement.appendChild(el);
+    return el;
+  }
+
   // ------------------------------------------------------------ toast
 
   let toastEl = null;
   let toastTimer = null;
   function toast(text, kind) {
     if (!toastEl) {
-      toastEl = document.createElement('div');
-      toastEl.className = 'pvd-toast';
+      toastEl = uiBox('pvd-toast');
       toastEl.setAttribute('role', 'status');
       toastEl.setAttribute('aria-live', 'polite');
-      document.documentElement.appendChild(toastEl);
       applyTheme();
     }
     toastEl.textContent = text;
@@ -129,8 +141,7 @@
   const dismissed = new WeakSet(); // videos the user closed the popup on
 
   function buildPopup() {
-    popup = document.createElement('div');
-    popup.className = 'pvd-pop';
+    popup = uiBox('pvd-pop');
     popup.setAttribute('role', 'dialog');
     popup.setAttribute('aria-label', 'Download this video');
     popup.innerHTML = `
@@ -154,7 +165,6 @@
       hidePopup(true);
     });
     popup.addEventListener('mouseenter', () => clearTimeout(hideTimer));
-    document.documentElement.appendChild(popup);
     applyTheme();
   }
 
@@ -426,12 +436,9 @@
   }
 
   function buildSelectUi() {
-    selLayer = document.createElement('div');
-    selLayer.className = 'pvd-sel-layer';
-    document.documentElement.appendChild(selLayer);
+    selLayer = uiBox('pvd-sel-layer');
 
-    selBar = document.createElement('div');
-    selBar.className = 'pvd-sel-bar';
+    selBar = uiBox('pvd-sel-bar');
     selBar.setAttribute('role', 'toolbar');
     selBar.setAttribute('aria-label', 'Select pins to download as ZIP');
     selBar.innerHTML = `
@@ -457,7 +464,6 @@
       }
       if (act === 'zip') downloadZip();
     });
-    document.documentElement.appendChild(selBar);
     applyTheme();
   }
 
