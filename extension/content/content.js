@@ -324,30 +324,51 @@
     return best && best.img;
   }
 
+  // Pick the media under (x, y) and show, move or hide the popup for it. `fromScroll` is set when the
+  // page moved under a still pointer: then nothing under it means hide right away, not after a delay.
+  function updateHover(x, y, fromScroll) {
+    if (selecting || (!settings.hoverPopup && !settings.hoverPhotos)) return;
+    if (popup && popup.contains(document.elementFromPoint(x, y))) { clearTimeout(hideTimer); return; }
+    const video = settings.hoverPopup ? videoAt(x, y) : null;
+    if (video) {
+      const pinId = !dismissed.has(video) ? pinIdForVideo(video) : null;
+      if (pinId) return showPopup(video, pinId, 'video');
+    } else if (settings.hoverPhotos) {
+      const img = imageAt(x, y);
+      if (img && !dismissed.has(img)) return showPopup(img, pinIdForImage(img), 'image', imageSource(img));
+    }
+    if (popup && popup.classList.contains('pvd-pop--show')) hidePopup(fromScroll);
+  }
+
+  let lastPointer = null; // last known pointer position in viewport coordinates
   let pending = null;
   function onPointerMove(e) {
+    lastPointer = { x: e.clientX, y: e.clientY };
     if (pending) { pending.x = e.clientX; pending.y = e.clientY; return; }
     pending = { x: e.clientX, y: e.clientY };
     requestAnimationFrame(() => {
       const { x, y } = pending;
       pending = null;
-      if (selecting || (!settings.hoverPopup && !settings.hoverPhotos)) return;
-      if (popup && popup.contains(document.elementFromPoint(x, y))) { clearTimeout(hideTimer); return; }
-      const video = settings.hoverPopup ? videoAt(x, y) : null;
-      if (video) {
-        const pinId = !dismissed.has(video) ? pinIdForVideo(video) : null;
-        if (pinId) return showPopup(video, pinId, 'video');
-      } else if (settings.hoverPhotos) {
-        const img = imageAt(x, y);
-        if (img && !dismissed.has(img)) return showPopup(img, pinIdForImage(img), 'image', imageSource(img));
-      }
-      if (popup && popup.classList.contains('pvd-pop--show')) hidePopup(false);
+      updateHover(x, y, false);
+    });
+  }
+
+  // Scrolling moves pins under a pointer that has not moved, and no mousemove fires. Keep the popup on
+  // its pin this frame, then hit-test again so it moves to whatever pin is now under the pointer.
+  let scrollQueued = false;
+  function onScroll() {
+    positionPopup();
+    if (scrollQueued || !lastPointer) return;
+    scrollQueued = true;
+    requestAnimationFrame(() => {
+      scrollQueued = false;
+      if (lastPointer) updateHover(lastPointer.x, lastPointer.y, true);
     });
   }
 
   document.addEventListener('mousemove', onPointerMove, { passive: true });
-  document.addEventListener('mouseleave', () => hidePopup(false));
-  addEventListener('scroll', positionPopup, { passive: true, capture: true });
+  document.addEventListener('mouseleave', () => { lastPointer = null; hidePopup(false); });
+  addEventListener('scroll', onScroll, { passive: true, capture: true });
   addEventListener('resize', positionPopup, { passive: true });
 
   // ------------------------------------------------------------ select pins → ZIP
